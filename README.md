@@ -4,7 +4,11 @@
 
 ---
 
+English version: [README.md](README.md)  
+中文文档: [README_zh.md](README_zh.md)
+
 ### 🧩 功能亮点  
+
 - **一键部署**：使用 Docker Compose 编排 DHCP、TFTP、iSCSI、NGINX 服务，无需手动配置复杂依赖。  
 - **iPXE 支持 HTTPS 和 COMBOOT**：预编译固件支持现代协议（HTTPS）和 Windows 安装引导。  
 - **iSCSI 持久化存储**：通过容器挂载镜像文件实现无盘启动，兼容群晖、物理机、虚拟机。  
