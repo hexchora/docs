@@ -1,11 +1,3 @@
-version: '3'
-
-networks:
-  ipxe-docker:
-    driver: bridge
-    ipam:
-      driver: default
-
 services:
 
   ipxe-dhcpd:
@@ -33,25 +25,25 @@ services:
       - PUID=0
       - PGID=0
     restart: unless-stopped
-    networks:
-      - ipxe-docker
 
   ipxe-iscsi:
-    build:
-      context: ./dockerfile/iscsi
-      dockerfile: Dockerfile
-    image: local/iscsi
+    image: wtnb75/stgt
     container_name: ipxe-iscsi
-    privileged: true
-    ports:
-      - "3260:3260"
+    restart: unless-stopped          # 容器自动重启（除非手动停止）
+    network_mode: host               # 使用 host 网络模式（直接使用宿主机网络）
+    privileged: true                 # 特权模式（允许访问硬件设备）
     volumes:
       - /etc/target:/etc/target
-      - /sys:/sys
+      - /run/lvm:/run/lvm
+      - /lib/modules:/lib/modules
+      - /sys/kernel/config:/sys/kernel/config
       - /dev:/dev
-    restart: unless-stopped
-    networks:
-      - ipxe-docker
+      - ./iscsi/img:/home/iscsi_img  # 挂载 iSCSI 存储镜像目录
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
 
   ipxe-http-server:
     image: nginx:latest
@@ -61,5 +53,3 @@ services:
     volumes:
       - ./www:/usr/share/nginx/html
     restart: unless-stopped
-    networks:
-      - ipxe-docker
