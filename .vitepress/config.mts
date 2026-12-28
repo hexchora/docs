@@ -1,20 +1,24 @@
-// Kurrent 官网兼文档站（VitePress）：zh-CN 默认（root 路径），en 英文子路径。
-// 品牌：Kurrent（周流）· Make bare metal flow · logo = 六虚（docs/public/logo.svg）
-// 构建环境注入（GitHub Pages 等子路径部署）：VITEPRESS_BASE=/kurrent/ 设站点 base；
+// Hexchora 官网兼文档站（VitePress）：zh-CN 默认（站点根路径），en 英文子路径。
+// 品牌：Hexchora（周流）· Make bare metal flow · logo = 六虚（public/logo.svg）
+// 构建环境注入（GitHub Pages 等子路径部署）：VITEPRESS_BASE 覆盖站点 base，默认 /docs/；
 // VITEPRESS_NO_CLEAN=1 时产物保留 .html 扩展名（GitHub Pages 对无扩展名文件不友好）。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import type { Plugin } from 'vite'
+import { docsRepoUrl, firmwareRepoUrl, repoLabel, repoUrl } from './site-links'
 
 // 站点 base（head 数组中的链接不自动加 base 前缀，须与 favicon 等拼接同源）
-const base = process.env.VITEPRESS_BASE || '/'
+const base = process.env.VITEPRESS_BASE || '/docs/'
+const siteUrl = (process.env.DOCS_SITE_URL || 'https://hexchora.github.io').replace(/\/+$/, '')
+const basePrefix = base.replace(/^\/+|\/+$/g, '')
+const withBase = (url: string) => (basePrefix ? `/${basePrefix}/${url.replace(/^\/+/, '')}` : url)
 const docsRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
 // 开发服务器：直接打开 .md 时显式声明 UTF-8，避免浏览器按本地编码解码
 const markdownUtf8Plugin: Plugin = {
-  name: 'kurrent-markdown-utf8',
+  name: 'hexchora-markdown-utf8',
   enforce: 'pre',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
@@ -51,7 +55,7 @@ const markdownUtf8Plugin: Plugin = {
 // VitePress 1.6.4 的本地搜索组件在 HMR accept 中使用带前导斜杠的虚拟模块 URL，
 // 内置插件只识别不带斜杠的 id，Vite 6.4 解析该路径时会告警。
 const localSearchHmrPlugin: Plugin = {
-  name: 'kurrent-local-search-hmr',
+  name: 'hexchora-local-search-hmr',
   enforce: 'pre',
   resolveId(id) {
     if (id === '/@localSearchIndex' || id.startsWith('/@localSearchIndex')) return id
@@ -63,9 +67,10 @@ function copyMarkdownSources(srcDir: string, outDir: string) {
   const walk = (dir: string, rel = '') => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-        if (entry.name.startsWith('.')) continue
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
         walk(join(dir, entry.name), rel ? join(rel, entry.name) : entry.name)
       } else if (entry.isFile() && entry.name.endsWith('.md')) {
+        if (/^README.*\.md$/.test(entry.name)) continue
         const dest = join(outDir, rel, entry.name)
         const content = readFileSync(join(dir, entry.name), 'utf8')
         mkdirSync(dirname(dest), { recursive: true })
@@ -74,6 +79,42 @@ function copyMarkdownSources(srcDir: string, outDir: string) {
     }
   }
   walk(srcDir)
+}
+
+const repoLinks = [
+  ['https://github.com/hexchora/hexchora-firmware', firmwareRepoUrl],
+  ['https://github.com/hexchora/hexchora', repoUrl],
+  ['https://github.com/hexchora/docs', docsRepoUrl],
+] as const
+
+function rewriteRepoLinks(value: string): string {
+  let result = value
+  for (const [source, target] of repoLinks) {
+    result = result.split(source).join(target)
+  }
+  return result
+}
+
+function rewriteToken(token: any) {
+  if (token.type === 'link_open') {
+    const href = token.attrGet?.('href')
+    if (typeof href === 'string') {
+      const rewritten = rewriteRepoLinks(href)
+      if (rewritten !== href) token.attrSet?.('href', rewritten)
+    }
+  }
+  if (typeof token.content === 'string') {
+    token.content = rewriteRepoLinks(token.content)
+  }
+  if (Array.isArray(token.children)) {
+    for (const child of token.children) rewriteToken(child)
+  }
+}
+
+const repoLinkPlugin = (md: any) => {
+  md.core.ruler.push('hexchora-repo-links', (state: any) => {
+    for (const token of state.tokens) rewriteToken(token)
+  })
 }
 
 const zhSidebar = [
@@ -324,12 +365,24 @@ const enSidebar = [
 
 export default defineConfig({
   lang: 'zh-CN',
-  title: 'Kurrent（周流）',
+  title: 'Hexchora（周流）',
   description: 'Make bare metal flow — 云原生无状态裸金属交付',
   base,
+  srcExclude: ['README.md', 'README.zh-CN.md'],
   cleanUrls: process.env.VITEPRESS_NO_CLEAN !== '1',
   // Shiki 无 iPXE 语法，按 bash 着色以保留变量与命令高亮
-  markdown: { languageAlias: { ipxe: 'bash' } },
+  markdown: {
+    languageAlias: { ipxe: 'bash' },
+    config(md) { repoLinkPlugin(md) },
+  },
+  sitemap: {
+    hostname: siteUrl,
+    transformItems: (items) => items.map((item) => ({
+      ...item,
+      url: withBase(item.url),
+      links: item.links?.map((link) => ({ ...link, url: withBase(link.url) })),
+    })),
+  },
   buildEnd(siteConfig) {
     copyMarkdownSources(siteConfig.srcDir, siteConfig.outDir)
   },
@@ -339,7 +392,9 @@ export default defineConfig({
     // 完整 API 参考页本身体积超过默认 500 kB 告警阈值，属预期
     build: { chunkSizeWarningLimit: 800 },
     define: {
-      __KURRENT_DOCS_CLEAN__: JSON.stringify(process.env.VITEPRESS_NO_CLEAN !== '1'),
+      __HEXCHORA_DOCS_CLEAN__: JSON.stringify(process.env.VITEPRESS_NO_CLEAN !== '1'),
+      __HEXCHORA_REPO_URL__: JSON.stringify(repoUrl),
+      __HEXCHORA_REPO_LABEL__: JSON.stringify(repoLabel),
     },
   },
   head: [
@@ -422,17 +477,17 @@ export default defineConfig({
         sidebarMenuLabel: '目录',
         returnToTopLabel: '回到顶部',
         lastUpdated: { text: '最后更新于', formatOptions: { dateStyle: 'short', timeStyle: 'medium' } },
-        socialLinks: [{ icon: 'github', link: 'https://github.com/dutyc/kurrent' }],
+        socialLinks: [{ icon: 'github', link: repoUrl }],
         footer: {
-          message: 'Kurrent（周流）· Make bare metal flow',
-          copyright: 'Apache-2.0 License · <a href="https://github.com/dutyc/kurrent">github.com/dutyc/kurrent</a>',
+          message: 'Hexchora（周流）· Make bare metal flow',
+          copyright: `Apache-2.0 License · <a href="${repoUrl}">${repoLabel}</a>`,
         },
       },
     },
     en: {
       label: 'English',
       lang: 'en',
-      title: 'Kurrent',
+      title: 'Hexchora',
       description: 'Make bare metal flow — cloud-native stateless bare-metal delivery',
       themeConfig: {
         logo: { light: '/logo.svg', dark: '/logo-dark.svg' },
@@ -456,10 +511,10 @@ export default defineConfig({
         sidebarMenuLabel: 'Menu',
         returnToTopLabel: 'Back to top',
         lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'short', timeStyle: 'medium' } },
-        socialLinks: [{ icon: 'github', link: 'https://github.com/dutyc/kurrent' }],
+        socialLinks: [{ icon: 'github', link: repoUrl }],
         footer: {
-          message: 'Kurrent · Make bare metal flow',
-          copyright: 'Apache-2.0 License · <a href="https://github.com/dutyc/kurrent">github.com/dutyc/kurrent</a>',
+          message: 'Hexchora · Make bare metal flow',
+          copyright: `Apache-2.0 License · <a href="${repoUrl}">${repoLabel}</a>`,
         },
       },
     },

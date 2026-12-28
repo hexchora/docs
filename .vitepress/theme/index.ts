@@ -1,10 +1,10 @@
-// Kurrent 站主题：默认主题 + 黑白（monochrome）品牌色覆盖。
-// 首页使用自定义 KurrentHome 组件（纸面 / 六虚版式），文档正文沿用默认主题。
+// Hexchora 站主题：默认主题 + 黑白（monochrome）品牌色覆盖。
+// 首页使用自定义 HexchoraHome 组件（纸面 / 六虚版式），文档正文沿用默认主题。
 import { h } from 'vue'
 import { inBrowser } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import './custom.css'
-import KurrentHome from './components/KurrentHome.vue'
+import HexchoraHome from './components/HexchoraHome.vue'
 import CopyMarkdown from './components/CopyMarkdown.vue'
 import DiagramZoom from './components/DiagramZoom.vue'
 import { copyText } from './clipboard'
@@ -46,6 +46,6 @@ export default {
     })
   },
   enhanceApp({ app }) {
-    app.component('KurrentHome', KurrentHome)
+    app.component('HexchoraHome', HexchoraHome)
   },
 }

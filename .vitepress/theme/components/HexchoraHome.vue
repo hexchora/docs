@@ -7,9 +7,11 @@ const props = defineProps({
 })
 
 const { site } = useData()
+const repoHref = __HEXCHORA_REPO_URL__
+const repoLabel = __HEXCHORA_REPO_LABEL__
 // 自定义首页的链接须自行拼 base 与 .html（Pages 构建关闭 cleanUrls）
 const docHref = (path) => {
-  const suffix = __KURRENT_DOCS_CLEAN__ ? '' : (path.endsWith('/') ? 'index.html' : '.html')
+  const suffix = __HEXCHORA_DOCS_CLEAN__ ? '' : (path.endsWith('/') ? 'index.html' : '.html')
   return `${site.value.base}${path}${suffix}`
 }
 const homeHref = computed(() => (props.lang === 'en' ? `${site.value.base}en/` : site.value.base))
@@ -24,7 +26,7 @@ const zh = {
   quote: '周流六虚，上下无常<br>刚柔相易，唯变所适<br><span>——《周易·系辞下》</span>',
   eyebrow: '云原生 · 无状态 · 裸金属',
   h1: ['计算不该', '被硬件占有。'],
-  lede: 'Kurrent 把身份、系统与状态从机器上剥离。<strong>节点保持空，系统成为调度的唯一单元。</strong>机器只是系统此刻所在的位置。',
+  lede: 'Hexchora 把身份、系统与状态从机器上剥离。<strong>节点保持空，系统成为调度的唯一单元。</strong>机器只是系统此刻所在的位置。',
   cta: ['开始部署', '它如何成立'],
   propCap: '命题 / PROPOSITION',
   prop: [
@@ -48,7 +50,7 @@ const zh = {
     rows: [
       ['身份', 'Worker 标识、主机名、绑定的设备 AK', '设备台账 / 控制面'],
       ['系统盘', '完整盘 NQN、<code>os_tag</code>、镜像版本', '存储节点'],
-      ['声明', '<code>kurrent.yaml</code>：网络、后端、数据目录、NQN 命名域', '版本库 / 节点'],
+      ['声明', '<code>hexchora.yaml</code>：网络、后端、数据目录、NQN 命名域', '版本库 / 节点'],
       ['凭据', 'DHHC-1 认证密钥；由它派生的 TLS PSK', '控制面 / 目标端'],
     ],
     total: ['节点', '不持有以上任何一项', '空'],
@@ -85,9 +87,9 @@ const zh = {
     ],
   },
   footer: {
-    left: ['KURRENT（周流）', 'Make bare metal flow', 'Apache-2.0'],
+    left: ['HEXCHORA（周流）', 'Make bare metal flow', 'Apache-2.0'],
     seal: '周流六虚',
-    right: ['github.com/dutyc/kurrent', '无状态计算 · 系统即单元'],
+    right: [repoLabel, '无状态计算 · 系统即单元'],
   },
 }
 
@@ -97,7 +99,7 @@ const en = {
   quote: 'The six lines flow, above and below without constancy; the firm and the yielding interchange — it adapts to whatever change may come. — the I Ching · Great Commentary',
   eyebrow: 'Cloud-native · Stateless · Bare metal',
   h1: ['Compute should not', 'be owned by hardware.'],
-  lede: 'Kurrent strips identity, system and state away from the machine. <strong>The node stays empty; the system becomes the only unit of scheduling.</strong> The machine is merely where the system happens to be.',
+  lede: 'Hexchora strips identity, system and state away from the machine. <strong>The node stays empty; the system becomes the only unit of scheduling.</strong> The machine is merely where the system happens to be.',
   cta: ['Start Deployment', 'How it holds'],
   propCap: 'Proposition',
   prop: [
@@ -121,7 +123,7 @@ const en = {
     rows: [
       ['Identity', 'Worker id, hostname, bound device AK', 'Device ledger / control plane'],
       ['System disk', 'Full disk NQN, <code>os_tag</code>, image version', 'Storage node'],
-      ['Declaration', '<code>kurrent.yaml</code>: network, backend, data directory, NQN namespace', 'Repository / node'],
+      ['Declaration', '<code>hexchora.yaml</code>: network, backend, data directory, NQN namespace', 'Repository / node'],
       ['Credentials', 'DHHC-1 authentication key; TLS PSK derived from it', 'Control plane / target'],
     ],
     total: ['Node', 'Holds none of the above', 'Empty'],
@@ -133,7 +135,7 @@ const en = {
     items: [
       ['/ Persistence', 'The disk is the system', 'Boot, runtime and data live on the same disk. Move the disk and the system moves with it; no separate volume and snapshot layer.'],
       ['/ Authorization', 'Binding is authentication', "Devices and Workers are one-to-one. At boot only the bound device receives its system's connection data; the binding is the authentication boundary."],
-      ['/ Delivery', 'One boot, one boundary', 'The boot chain hands the system to the next boot. It is the delivery entry, not the project itself; Kurrent schedules systems, not boot processes.'],
+      ['/ Delivery', 'One boot, one boundary', 'The boot chain hands the system to the next boot. It is the delivery entry, not the project itself; Hexchora schedules systems, not boot processes.'],
     ],
     fig: 'Fig. 1 — State has an owner; the node is empty.',
   },
@@ -158,9 +160,9 @@ const en = {
     ],
   },
   footer: {
-    left: ['KURRENT (周流)', 'Make bare metal flow', 'Apache-2.0'],
+    left: ['HEXCHORA (周流)', 'Make bare metal flow', 'Apache-2.0'],
     seal: '周流六虚',
-    right: ['github.com/dutyc/kurrent', 'Stateless compute · System as the unit'],
+    right: [repoLabel, 'Stateless compute · System as the unit'],
   },
 }
 
@@ -180,12 +182,12 @@ const c = computed(() => (props.lang === 'en' ? en : zh))
             <rect x="20" y="162" width="200" height="24" />
             <rect x="20" y="198" width="124" height="24" /><rect x="180" y="198" width="40" height="24" />
           </svg>
-          Kurrent<small>周流</small>
+          Hexchora<small>周流</small>
         </a>
         <div class="mast-meta">{{ c.meta }}</div>
         <nav class="mast-nav">
           <a :href="docHref(lang === 'en' ? 'en/concepts/overview' : 'concepts/overview')">{{ c.nav.docs }}</a>
-          <a href="https://github.com/dutyc/kurrent" target="_blank" rel="noopener">{{ c.nav.github }}</a>
+          <a :href="repoHref" target="_blank" rel="noopener">{{ c.nav.github }}</a>
           <a class="lang" :href="langHref" :hreflang="langHreflang">{{ langLabel }}</a>
         </nav>
       </div>

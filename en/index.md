@@ -1,7 +1,7 @@
 ---
 layout: false
-title: Kurrent
+title: Hexchora
 description: Make bare metal flow — cloud-native stateless bare-metal delivery
 ---
 
-<KurrentHome lang="en" />
+<HexchoraHome lang="en" />
