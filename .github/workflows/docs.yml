@@ -1,0 +1,55 @@
+name: Deploy docs to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.vitepress/**'
+      - '**/*.md'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build VitePress site
+        env:
+          VITEPRESS_BASE: /docs/
+          DOCS_SITE_URL: https://hexchora.github.io
+          VITEPRESS_NO_CLEAN: '1'
+          HEXCHORA_REPO_URL: https://github.com/hexchora/hexchora
+          HEXCHORA_FIRMWARE_REPO_URL: https://github.com/hexchora/hexchora-firmware
+          HEXCHORA_DOCS_REPO_URL: https://github.com/hexchora/docs
+        run: npm run docs:build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .vitepress/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
