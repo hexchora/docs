@@ -3,10 +3,10 @@
 **控制面声明**（`ControlPlaneConfiguration`）定义控制面的网络、PKI、服务器证书、引导策略、认证策略、部署注册窗口与凭据轮换。它是这些参数的唯一输入：dnsmasq 配置与 PKI 都在启动时按它派生，不另行维护配置。
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: ControlPlaneConfiguration
 metadata:
-  name: kurrent-cp
+  name: hexchora-cp
 spec:
   networking:        # 必填：接口 + 至少一个地址族（ipv4 / ipv6）
     interface: enp3s0
@@ -41,7 +41,7 @@ spec:
 - `ipv6` 块声明 `subnet`、`dhcpRange`、`dns`、`bootServerIp`，在同一接口启用 DHCPv6 地址池、RA 与 DHCPv6 DNS；`bootServerIp` 是控制面在 IPv6 网段中的地址（须为该网段内的单个 IPv6 地址且不在地址池内），生效的服务器证书 SAN 自动并入 `IP:<bootServerIp>`，443/4443 证书与 HTTP 重定向允许列表同步包含该地址；默认路由由 dnsmasq 的 RA 链路本地地址通告；
 - 未声明的地址族不生成该地址族的 DHCP 地址池、引导选项或 nginx `listen` 行；仅声明 IPv4 时保留 `dhcp-range=::,static` 占位以禁用动态 DHCPv6。nginx 监听按声明的地址族生成 `listen <port>` 或 `listen [::]:<port> ipv6only=on`。
 
-控制面启动时按声明生成 `<state>/control-plane/dnsmasq/dnsmasq.conf` 与 `<state>/control-plane/state/pki/nginx/listen-{http,https,boot}.conf`。**生成文件不得手工编辑**，否则下次启动时将被覆盖。`kurrent config status` 会报告生成文件是否与声明一致。
+控制面启动时按声明生成 `<state>/control-plane/dnsmasq/dnsmasq.conf` 与 `<state>/control-plane/state/pki/nginx/listen-{http,https,boot}.conf`。**生成文件不得手工编辑**，否则下次启动时将被覆盖。`hexchora config status` 会报告生成文件是否与声明一致。
 
 ## 策略块
 

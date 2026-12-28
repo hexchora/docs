@@ -1,6 +1,6 @@
 # 参与贡献
 
-Kurrent 由少量维护者引领开发，AI 承担辅助实现。贡献的评价标准不在代码量，而在于是否理解系统的承重结构。
+Hexchora 由少量维护者引领开发，AI 承担辅助实现。贡献的评价标准不在代码量，而在于是否理解系统的承重结构。
 
 ## 仓库结构
 
@@ -10,21 +10,22 @@ Kurrent 由少量维护者引领开发，AI 承担辅助实现。贡献的评价
 - **`cli/`**：Go 编写的单二进制 CLI。
 - **`webui/`**：React 管理界面与 nginx 部署。
 - **`tftp/`、`dnsmasq/`**：引导脚本、固件首跳与 DHCP 配置。
-- **`docs/`**：双语文档站（VitePress），API 参考在 `docs/reference/api/`。
 - **`tests/`**：Python 测试、部署探针与测试工具。
 - **`about/`**：架构、路线图与项目说明。
 
-仓库只跟踪产品、验证与公开文档。上游参考源码、审计证据、设计蓝图、个人交付物与旧文档快照统一放在本地 `.local/`；盘镜像等运行数据由 `spec.agent.diskDir` / `KURRENT_DISK_DIR` 指向仓库外目录。两者都不入库。
+仓库只跟踪产品、验证与公开文档。上游参考源码、审计证据、设计蓝图、个人交付物与旧文档快照统一放在本地 `.local/`；盘镜像等运行数据由 `spec.agent.diskDir` / `HEXCHORA_DISK_DIR` 指向仓库外目录。两者都不入库。
 
-固件位于独立仓库 `dutyc/kurrent-firmware`，只维护 iPXE 差异补丁与构建资产。
+固件位于独立仓库 `hexchora/hexchora-firmware`，只维护 iPXE 差异补丁与构建资产。
+
+文档站位于独立仓库 [hexchora/docs](https://github.com/hexchora/docs)，API 参考在 `reference/api/` 下。
 
 ## 构建与测试
 
 | 目标 | 命令 |
 | --- | --- |
 | 文档 | `npm ci && npm run docs:build` |
-| 文档（Pages 形态） | `VITEPRESS_BASE=/kurrent/ VITEPRESS_NO_CLEAN=1 npm run docs:build` |
-| CLI | `mkdir -p bin && cd cli && go vet ./... && go test ./... && go build -o ../bin/kurrent .` |
+| 文档（Pages 形态） | `VITEPRESS_BASE=/docs/ DOCS_SITE_URL=https://hexchora.github.io VITEPRESS_NO_CLEAN=1 npm run docs:build` |
+| CLI | `mkdir -p bin && cd cli && go vet ./... && go test ./... && go build -o ../bin/hexchora .` |
 | 控制面与节点 | `.venv-linux/bin/python -m pytest tests/ -q` |
 | WebUI | `cd webui/app && npm ci && npm test && npm run build` |
 | 部署探针 | 运行中的部署上执行 `bash tests/deploy/probe_edge.sh` |
@@ -36,7 +37,7 @@ Python 测试必须限定在 `tests/` 目录。
 ## 文档规则
 
 - 中文为默认站，`/en/` 为同构英文站；新增或修改页面必须成对提交，页面集合保持一致。
-- 接口以 `docs/reference/api/` 下的中英文页面为唯一权威源，两份同步维护。
+- 接口以 `reference/api/` 下的中英文页面为唯一权威源，两份同步维护。
 - 不写内部风险编号、信任等级代号或测试数量；用描述性名称表达事实。
 - 不把未实现的能力写成已实现；路线图与“当前边界”必须与代码一致。
 - 站内链接使用相对 `.md` 路径；首页手动链接需兼容 GitHub Pages 的 `.html` 产物。

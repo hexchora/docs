@@ -1,11 +1,11 @@
 # Devices, Workers and System Disks
 
-Kurrent splits the compute side into three independent entities: devices, Workers and system disks. They answer which machine, under whose identity and which system disk, and binding combines them into a bootable system, so machines, identities and disks can be replaced separately.
+Hexchora splits the compute side into three independent entities: devices, Workers and system disks. They answer which machine, under whose identity and which system disk, and binding combines them into a bootable system, so machines, identities and disks can be replaced separately.
 
 | Entity | Identifier | Authority | Question |
 | --- | --- | --- | --- |
-| Device | MAC | Device ledger (`devices` table in `state/kurrent.db`) | Which physical machine |
-| Worker | `worker_id` (hostname) | Worker ledger (`workers` table in `state/kurrent.db`) | Under which identity to run |
+| Device | MAC | Device ledger (`devices` table in `state/hexchora.db`) | Which physical machine |
+| Worker | `worker_id` (hostname) | Worker ledger (`workers` table in `state/hexchora.db`) | Under which identity to run |
 | System Disk | NQN | Disk file on the storage node + Worker ledger | Which system to boot |
 
 ![Entity model: identifiers, authority and binding for devices, Workers and system disks](/diagrams/en/entities.svg)
@@ -16,7 +16,7 @@ Suppose a physical machine is registered as a device with MAC `00:0c:29:b9:8b:2d
 
 ```text
 device      00:0c:29:b9:8b:2d ──binding──► 0a1b2c3d4e5f
-system disk nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89 ──ownership──► 0a1b2c3d4e5f
+system disk nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89 ──ownership──► 0a1b2c3d4e5f
 ```
 
 When this machine boots, the control plane tells it to connect to that disk under the identity `0a1b2c3d4e5f` according to the current binding.

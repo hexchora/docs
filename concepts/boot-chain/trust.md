@@ -33,7 +33,7 @@ UEFI 在执行首跳之前用 `db` 校验其签名。站点签名证书属于一
 
 nginx 的 4443 server 只反代引导端点（`/boot/phase`、`/devices/enroll-report`、`/boot-vars`、`/devices/report`、`/devices/challenge`），不要求客户端证书，未知路径直接 404；管理面、WebUI 与 `/api/cp/` 不在该端口。
 
-宿主端口用 `KURRENT_BOOT_HTTPS_PORT` 调整，必须与固件构建时的 `BOOT_HTTPS_PORT` 一致：端口内嵌在签名镜像中，`/api/cp/boot-assets` 的 `secureboot.port_matches` 校验这一点。
+宿主端口用 `HEXCHORA_BOOT_HTTPS_PORT` 调整，必须与固件构建时的 `BOOT_HTTPS_PORT` 一致：端口内嵌在签名镜像中，`/api/cp/boot-assets` 的 `secureboot.port_matches` 校验这一点。
 
 ## 信任变化的影响
 

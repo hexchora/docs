@@ -108,4 +108,4 @@ USB 网卡与 WiFi 不作为无盘引导路径。
 - [发行版矩阵](./distributions.md)
 - [引导链](../concepts/boot-chain.md)
 - [安全模型](../concepts/architecture/security.md)
-- 固件仓库源码、补丁与研究记录：<https://github.com/dutyc/kurrent-firmware>
+- 固件仓库源码、补丁与研究记录：<https://github.com/hexchora/hexchora-firmware>

@@ -3,14 +3,14 @@
 **节点声明**（`NodeConfiguration`）定义存储节点的数据目录、后端、对外地址与 NQN 命名域。节点身份不在声明里：它由控制面在签发 bootstrap token 时分配，join 写入节点状态根。声明描述节点如何运行，身份描述节点是谁，两者分开存放。
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: NodeConfiguration
 spec:
   agent:
     backend: nvmet
     advertiseUrl: https://192.168.1.20:4840
     diskDir: /pool1/disk_dir
-    nqnBase: nqn.2026-07.com.kurrent
+    nqnBase: nqn.2026-12.com.hexchora
   controlPlane:
     url: https://192.168.1.10
 ```

@@ -12,16 +12,16 @@
 
 - 主机与设备满足[部署前置](../setup/host-prerequisites.md)：x86_64 UEFI、TPM 2.0、Secure Boot、SNP 网卡；
 - PXE 网段独立，控制面是该网段唯一的 DHCP/DHCPv6、TFTP/TFTPv6 与 4443 提供者；
-- 仓库、`kurrent` CLI 与 WebUI 构建依赖就绪（安装见[CLI 参考](../reference/cli.md#安装与凭据)）；
+- 仓库、`hexchora` CLI 与 WebUI 构建依赖就绪（安装见[CLI 参考](../reference/cli.md#安装与凭据)）；
 - 主仓与固件仓取 `main` 分支；无 TPM 设备取两侧的 `legacy/no-tpm`（见[仓库与分支](../reference/branches.md)）。
 
 以下命令在主仓库根执行；首次获取：
 
 ```bash
-git clone https://github.com/dutyc/kurrent && cd kurrent
+git clone https://github.com/hexchora/hexchora && cd hexchora
 ```
 
-同机部署共用一个系统状态根 `/var/lib/kurrent`（root 0700），部署记录为 `<state>/deployment.yaml`；备份见[日常运维](../tasks/operations.md#备份与恢复)。
+同机部署共用一个系统状态根 `/var/lib/hexchora`（root 0700），部署记录为 `<state>/deployment.yaml`；备份见[日常运维](../tasks/operations.md#备份与恢复)。
 
 ### 网络
 
@@ -52,7 +52,7 @@ Docker/Compose 与 Node.js 不在上面的 apt 命令内，需预先按发行版
 
 ```bash
 sudo bash storager/nvmeof/host-prepare.sh
-kurrent host check --role storage
+hexchora host check --role storage
 
 sudo mkfs.btrfs /dev/sdb
 sudo mkdir -p /pool1 && sudo mount /dev/sdb /pool1
@@ -67,14 +67,14 @@ sudo mkdir -p /pool1 && sudo mount /dev/sdb /pool1
 先生成一份默认声明，再填入实际网络：
 
 ```bash
-kurrent config print init-defaults > control_plane/kurrent.yaml
+hexchora config print init-defaults > control_plane/hexchora.yaml
 ```
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: ControlPlaneConfiguration
 metadata:
-  name: kurrent-cp
+  name: hexchora-cp
 spec:
   networking:
     interface: enp3s0
@@ -99,16 +99,16 @@ spec:
 IPv6-only 部署默认 SAN 只含 `[bootServerIp]`，`admin.conf` 的默认服务端也指向 `https://[bootServerIp]/api/cp`；若还要经其他 IPv6 管理地址访问，把该地址加入 `san`。
 
 ```bash
-sudo kurrent config validate && sudo kurrent config show
+sudo hexchora config validate && sudo hexchora config show
 ```
 
 ### 1.2 启动
 
-WebUI 需要先构建出静态产物，再由 `kurrent init --system` 一并拉起；系统部署同时把仓库内声明安装到 `/etc/kurrent/kurrent.yaml`，并在状态根之外幂等生成 CA 主密钥 `/etc/kurrent/ca-master.key`（root 0400，只读挂载到控制面的 `/run/secrets/ca-master.key`）。实验部署的主密钥位于 `~/.config/kurrent/ca-master.key`（0600）。主密钥需与状态根分开备份，丢失后状态根内的 CA 私钥无法解密，已有 CA 与内嵌 boot CA 的签名固件都需要重建。
+WebUI 需要先构建出静态产物，再由 `hexchora init --system` 一并拉起；系统部署同时把仓库内声明安装到 `/etc/hexchora/hexchora.yaml`，并在状态根之外幂等生成 CA 主密钥 `/etc/hexchora/ca-master.key`（root 0400，只读挂载到控制面的 `/run/secrets/ca-master.key`）。实验部署的主密钥位于 `~/.config/hexchora/ca-master.key`（0600）。主密钥需与状态根分开备份，丢失后状态根内的 CA 私钥无法解密，已有 CA 与内嵌 boot CA 的签名固件都需要重建。
 
 ```bash
 (cd webui/app && npm ci && npm run build && test -f dist/index.html)
-sudo kurrent init --system
+sudo hexchora init --system
 ```
 
 启动失败会自动回滚到上一份声明；凭据交换失败时重跑即可续做。完整流程见[CLI 参考](../reference/cli.md#控制面初始化)。状态根重置或更换后重新生成 CA 会改变 boot CA，需要按第 3 步重新构建并部署内嵌新 boot CA 的签名固件。
@@ -116,21 +116,21 @@ sudo kurrent init --system
 ### 1.3 验证
 
 ```bash
-STATE=/var/lib/kurrent
+STATE=/var/lib/hexchora
 CP=https://127.0.0.1     # IPv6-only 改用 https://[fd00:80::2]
 curl -k "$CP/healthz"
 curl -ks "$CP/" | grep -q '<div id="root">'
-sudo kurrent config status
+sudo hexchora config status
 ```
 
-浏览器打开 `https://<控制面管理地址>/`，用 `kurrent token create --usage admin` 签发的 token 登录；浏览器 mTLS 导入见[日常运维](../tasks/operations.md#管理入口)。
+浏览器打开 `https://<控制面管理地址>/`，用 `hexchora token create --usage admin` 签发的 token 登录；浏览器 mTLS 导入见[日常运维](../tasks/operations.md#管理入口)。
 
-CLI 凭据由 `kurrent init` 安装到执行用户的主目录（系统部署为 `/root/.kurrent`）；普通管理员可把 `admin.conf` 复制到自己的 `~/.kurrent/` 后使用，轮换后重新执行 `kurrent init --system` 或 `kurrent credentials install`。
+CLI 凭据由 `hexchora init` 安装到执行用户的主目录（系统部署为 `/root/.hexchora`）；普通管理员可把 `admin.conf` 复制到自己的 `~/.hexchora/` 后使用，轮换后重新执行 `hexchora init --system` 或 `hexchora credentials install`。
 
 后续步骤的 API 调用沿用下面这个辅助函数：
 
 ```bash
-STATE=/var/lib/kurrent
+STATE=/var/lib/hexchora
 P=$STATE/control-plane/state
 api() { sudo curl -sS --cert "$P/pki/users/admin/client.crt" --key "$P/pki/users/admin/client.key" \
   --cacert "$STATE/control-plane/state/certs/server.crt" "https://<控制面管理地址>/api/cp$1" "${@:2}"; }
@@ -146,7 +146,7 @@ api() { sudo curl -sS --cert "$P/pki/users/admin/client.crt" --key "$P/pki/users
 sudo ufw allow 67/udp && sudo ufw allow 69/udp && sudo ufw allow 547/udp
 sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 4443/tcp
 sudo ufw allow 53 && sudo ufw reload    # 仅当 spec.networking.ipv4.dns 或 ipv6.dns 指向控制面
-sudo kurrent host check
+sudo hexchora host check
 ```
 
 按[安全检查清单](#安全检查清单)把 4443 限制在引导网段。
@@ -156,7 +156,7 @@ sudo kurrent host check
 存储节点加入时需要一个一次性 token：
 
 ```bash
-sudo kurrent token create --agent-id 3f2a9c1d8b7e --cp-url https://192.168.1.10 --storager-ip 192.168.1.20
+sudo hexchora token create --agent-id 3f2a9c1d8b7e --cp-url https://192.168.1.10 --storager-ip 192.168.1.20
 ```
 
 - `--agent-id` 为 12 位小写 hex；省略时由控制面分配。
@@ -169,11 +169,11 @@ nvmet-host 凭据由 agent enroll 自动派生。命令输出即下一步的 joi
 ### 2.1 声明
 
 ```bash
-kurrent config print node-defaults > storager/kurrent.yaml
+hexchora config print node-defaults > storager/hexchora.yaml
 ```
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: NodeConfiguration
 spec:
   agent:
@@ -181,7 +181,7 @@ spec:
     storagerIp: 192.168.1.20
     advertiseUrl: https://192.168.1.20:4840
     diskDir: /pool1/storager_img
-    nqnBase: nqn.2026-07.com.kurrent
+    nqnBase: nqn.2026-12.com.hexchora
   controlPlane:
     url: https://192.168.1.10
 ```
@@ -191,24 +191,24 @@ spec:
 - `diskDir` 是已挂载数据盘的绝对路径。
 - `nqnBase` 在集群内保持一致。
 
-同机部署（控制面与存储节点同一宿主）时，Agent 以宿主网络直接监听宿主 4840；`advertiseUrl` 写该宿主上控制面可达的地址（通常与控制面地址同主机，例如 `https://192.168.1.10:4840`，IPv6-only 为 `https://[fd00:80::2]:4840`）。`storagerIp` 写 PXE 网段地址（如 `192.168.80.1`），供设备访问 4421，注册后也可在 WebUI Agents 详情调整；宿主基线用 `kurrent host check --role all`。
+同机部署（控制面与存储节点同一宿主）时，Agent 以宿主网络直接监听宿主 4840；`advertiseUrl` 写该宿主上控制面可达的地址（通常与控制面地址同主机，例如 `https://192.168.1.10:4840`，IPv6-only 为 `https://[fd00:80::2]:4840`）。`storagerIp` 写 PXE 网段地址（如 `192.168.80.1`），供设备访问 4421，注册后也可在 WebUI Agents 详情调整；宿主基线用 `hexchora host check --role all`。
 
 身份不在声明里，join 写入 `storager/state/agent.id`。
 
 ### 2.2 加入
 
 ```bash
-sudo kurrent join https://192.168.1.10 --token <token> --agent-id 3f2a9c1d8b7e --storager-ip 192.168.1.20
+sudo hexchora join https://192.168.1.10 --token <token> --agent-id 3f2a9c1d8b7e --storager-ip 192.168.1.20
 ```
 
-分机部署首次加入时，节点还没有控制面的信任锚，需要先把控制面服务器证书复制到节点。`<state>` 换成控制面的实际状态根（系统部署为 `/var/lib/kurrent`），远端路径用绝对路径：
+分机部署首次加入时，节点还没有控制面的信任锚，需要先把控制面服务器证书复制到节点。`<state>` 换成控制面的实际状态根（系统部署为 `/var/lib/hexchora`），远端路径用绝对路径：
 
 ```bash
-ssh admin@192.168.1.10 'sudo cat /var/lib/kurrent/control-plane/state/certs/server.crt' > /tmp/cp-ca.crt
-sudo kurrent join https://192.168.1.10 --token <token> --agent-id 3f2a9c1d8b7e --storager-ip 192.168.1.20 --cp-ca /tmp/cp-ca.crt
+ssh admin@192.168.1.10 'sudo cat /var/lib/hexchora/control-plane/state/certs/server.crt' > /tmp/cp-ca.crt
+sudo hexchora join https://192.168.1.10 --token <token> --agent-id 3f2a9c1d8b7e --storager-ip 192.168.1.20 --cp-ca /tmp/cp-ca.crt
 ```
 
-IPv6 控制面地址使用方括号（如 `kurrent join https://[fd00:80::2] ...`），`--storager-ip` 仍写裸地址。
+IPv6 控制面地址使用方括号（如 `hexchora join https://[fd00:80::2] ...`），`--storager-ip` 仍写裸地址。
 
 校验失败不写盘，重跑幂等；流程见[CLI 参考](../reference/cli.md#节点加入)。
 
@@ -216,13 +216,13 @@ IPv6 控制面地址使用方括号（如 `kurrent join https://[fd00:80::2] ...
 
 ```bash
 docker logs storager-agent 2>&1 | grep pki
-docker exec kurrent-nvmet-host python /app/healthcheck.py; echo $?
+docker exec hexchora-nvmet-host python /app/healthcheck.py; echo $?
 ```
 
 预期看到 `pki: client cert ok`，healthcheck 返回 0。再从控制面确认节点健康：
 
 ```bash
-sudo kurrent agents list    # HEALTH=ok
+sudo hexchora agents list    # HEALTH=ok
 ```
 
 注意 `advertiseUrl`（控制面 → 4840）与 `storager_ip`（设备 → 4421）是两个地址；数据面走独立网段时，后者在 WebUI Agents 详情设置。
@@ -235,7 +235,7 @@ sudo ufw allow 4840,4421/tcp && sudo ufw reload
 
 ## 第 3 步：固件与设备入池
 
-这一步之前先完成 Secure Boot 准备：boot CA 由 `kurrent init` 生成（`<状态根>/control-plane/state/pki/ca/boot/ca.crt`）；签名镜像在构建时内嵌平台密钥（PK / KEK）与产物签名证书，目标机 `db` 在首次网络启动时由部署注册窗口写入，不需要逐机导入。
+这一步之前先完成 Secure Boot 准备：boot CA 由 `hexchora init` 生成（`<状态根>/control-plane/state/pki/ca/boot/ca.crt`）；签名镜像在构建时内嵌平台密钥（PK / KEK）与产物签名证书，目标机 `db` 在首次网络启动时由部署注册窗口写入，不需要逐机导入。
 
 ### 3.1 固件
 
@@ -252,7 +252,7 @@ api /boot-assets | jq '{firmware, secureboot}'   # secureboot.status=ok
 ```bash
 api /settings/enrollment-window -X POST -H 'Content-Type: application/json' \
   -d '{"ttl_minutes": 30, "max_devices": 20}'
-docker logs -f kurrent-dnsmasq 2>&1 | grep -E "DHCPACK|pxe|ipxe"
+docker logs -f hexchora-dnsmasq 2>&1 | grep -E "DHCPACK|pxe|ipxe"
 ```
 
 设备走过的链路是：DHCP → TFTP 首跳 → 部署注册窗口内 `/boot/phase` 执行 `sbenroll` 写入 PK / KEK / db → 自动重启 → 验签引导 → 4443 上报并取 nonce → TPM 创建 AK、上报 EK 指纹 → `/devices/report` 首次固定 `tpm_fingerprint` 并入池；此后每次引导都需通过 PCR quote。首次网络启动仅执行平台密钥写入与重启；入池发生在重启之后。指纹不一致会拒绝覆盖，恢复走设备层解绑（如需）、吊销、清除已吊销条目，再重新开窗注册。
@@ -332,7 +332,7 @@ DHCP → iPXE → /boot-vars → NVMe/TCP TLS 1.3 → GRUB → 内核 → initra
 | --- | --- |
 | 网络与交换 | PXE 网段独立，控制面是唯一 DHCP/DHCPv6 与 TFTP/TFTPv6 提供者；TFTP 根只挂首跳固件（`snponly.efi` / `ipxe.efi`）与 `boot.ipxe`；交换机启用 DHCP snooping、DAI、RA guard 与端口安全 |
 | 对外端口 | 控制面 22、53/67/69/547、80/443/4443（4443 仅引导网段）；存储节点 4840/4421 |
-| 宿主基线 | `sudo kurrent host check --strict` 无 FAIL、无 SKIP；CA 密文、`admin.conf`、凭据与审计文件为 600；CA 主密钥位于状态根之外、权限 0400/0600 且长度为 32 字节 |
+| 宿主基线 | `sudo hexchora host check --strict` 无 FAIL、无 SKIP；CA 密文、`admin.conf`、凭据与审计文件为 600；CA 主密钥位于状态根之外、权限 0400/0600 且长度为 32 字节 |
 | 注册与证明 | 部署注册窗口按需开启并设额度，用后关闭；TPM 证明默认开启；无 TPM 设备不入池 |
 | Secure Boot 与产物 | 目标机 `db` 预置站点签名证书与 Microsoft UEFI CA；产物来自 `build-sb.sh` 签名构建，`/boot-assets` 的 `secureboot.status` 为 `ok` |
 | 证书与审计 | 人员证书按需签发、离职或泄露立即吊销；定期检查 CRL、凭据推送与审计告警 |

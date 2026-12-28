@@ -1,6 +1,6 @@
 # Project Overview
 
-Kurrent is a stateless delivery system for bare-metal compute: identity, system and data do not belong to the physical machine; they are granted by the control plane and the storage side at boot. The machine therefore becomes a replaceable location, and the system becomes the object that is delivered and scheduled.
+Hexchora is a stateless delivery system for bare-metal compute: identity, system and data do not belong to the physical machine; they are granted by the control plane and the storage side at boot. The machine therefore becomes a replaceable location, and the system becomes the object that is delivered and scheduled.
 
 > Identity lives in the device ledger, the system disk on storage, the declaration in configuration files, and credentials are issued by the control plane; the node keeps only a temporary connection for one boot.
 
@@ -8,9 +8,9 @@ Kurrent is a stateless delivery system for bare-metal compute: identity, system 
 
 Cloud-native practice lets applications be rebuilt, moved and upgraded, but the physical nodes underneath are still maintained the traditional way — installing systems, configuring networks, reinstalling and replacing hardware all require manual work or a separate infrastructure stack.
 
-Kurrent addresses that layer: **make the machine that carries a system replaceable as well**. It does not replace application orchestration, and it does not hide state behind another storage abstraction; it changes the origin of identity and of the system at boot, so replacing the machine no longer requires reinstalling the system.
+Hexchora addresses that layer: **make the machine that carries a system replaceable as well**. It does not replace application orchestration, and it does not hide state behind another storage abstraction; it changes the origin of identity and of the system at boot, so replacing the machine no longer requires reinstalling the system.
 
-Kubernetes schedules application workloads and assumes that nodes already exist and systems are already installed; Kurrent delivers the system that carries applications, one layer below. The two compose, and Kurrent does not provide post-boot application orchestration.
+Kubernetes schedules application workloads and assumes that nodes already exist and systems are already installed; Hexchora delivers the system that carries applications, one layer below. The two compose, and Hexchora does not provide post-boot application orchestration.
 
 ## Core model
 

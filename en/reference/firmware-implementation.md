@@ -102,4 +102,4 @@ Selection order: prefer NICs covered by native drivers; for server NICs without 
 - [Distribution Matrix](./distributions.md)
 - [Boot Chain](../concepts/boot-chain.md)
 - [Security Model](../concepts/architecture/security.md)
-- Firmware repository source, patches and research notes: <https://github.com/dutyc/kurrent-firmware>
+- Firmware repository source, patches and research notes: <https://github.com/hexchora/hexchora-firmware>

@@ -53,8 +53,8 @@ After installation, complete business software, driver, service and user customi
 
 ```bash
 # download the golden-image-setup artifact from the firmware CI, or generate locally:
-git clone https://github.com/dutyc/kurrent-firmware
-cd kurrent-firmware
+git clone https://github.com/hexchora/hexchora-firmware
+cd hexchora-firmware
 bash golden/shared/build-grub-efi.sh
 python3 golden/shared/embed-components.py
 ls dist/golden/*/golden-image-setup-*.sh
@@ -108,7 +108,7 @@ The script does not install the OS, create partitions, expand the ESP, install b
 
 Changes to fstab and GRUB keep `.golden-*.bak` backups; the pre-conversion GPT is saved to `/root/golden-image-gpt-512-*.bak`, and both are kept until the cold-boot validation passes.
 
-Disk contracts and implementation details are in the firmware repository's [distribution matrix](https://github.com/dutyc/kurrent-firmware/blob/main/docs/en/distributions.md).
+Disk contracts and implementation details are in the firmware repository's [distribution matrix](https://github.com/hexchora/hexchora-firmware/blob/main/docs/en/distributions.md).
 
 ## Deploy the master to a storage node
 

@@ -4,11 +4,11 @@
 
 ## configHash
 
-`kurrent config status` 返回生效声明的规范化 SHA-256：
+`hexchora config status` 返回生效声明的规范化 SHA-256：
 
 ```bash
-kurrent config status    # configHash
-kurrent config show      # 注入默认值后的生效形态
+hexchora config status    # configHash
+hexchora config show      # 注入默认值后的生效形态
 ```
 
 同一份声明两次应用得到相同 configHash；文件时间或人工编辑不参与判断。
@@ -31,34 +31,34 @@ kurrent config show      # 注入默认值后的生效形态
 启动期派生件失败（dnsmasq 生成、证书、PKI）会记录到 `startup.errors`：
 
 - `/healthz` 返回 503；
-- `kurrent init` 因此判定启动失败并回滚；
-- `kurrent config status` 的 `startup` 字段给出错误与告警。
+- `hexchora init` 因此判定启动失败并回滚；
+- `hexchora config status` 的 `startup` 字段给出错误与告警。
 
 ## 运行时覆盖
 
 | 变量 | 覆盖 |
 | --- | --- |
-| `KURRENT_CP_CREDENTIAL_RECONCILE_INTERVAL` | 凭据推送对账周期（秒） |
-| `KURRENT_CP_CREDENTIAL_ROTATION_HOURS` | DHHC-1 定期轮换周期（小时） |
-| `KURRENT_CP_CRL_REFRESH_INTERVAL` | CRL 重签周期（秒） |
+| `HEXCHORA_CP_CREDENTIAL_RECONCILE_INTERVAL` | 凭据推送对账周期（秒） |
+| `HEXCHORA_CP_CREDENTIAL_ROTATION_HOURS` | DHHC-1 定期轮换周期（小时） |
+| `HEXCHORA_CP_CRL_REFRESH_INTERVAL` | CRL 重签周期（秒） |
 
 声明是缺省来源；环境变量用于测试与排障。生产环境应把稳定值写进声明，避免运行态与声明分离。
 
 ## 变更流程
 
 ```bash
-vim control_plane/kurrent.yaml
-sudo kurrent config validate
-sudo kurrent init --system
-sudo kurrent config status
+vim control_plane/hexchora.yaml
+sudo hexchora config validate
+sudo hexchora init --system
+sudo hexchora config status
 ```
 
 节点：
 
 ```bash
-vim storager/kurrent.yaml
-sudo kurrent config validate --node
-sudo kurrent join <cp-url>
+vim storager/hexchora.yaml
+sudo hexchora config validate --node
+sudo hexchora join <cp-url>
 ```
 
 ## 接下来

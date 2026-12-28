@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 780" width="1100" height="780" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">Kurrent architecture</title>
+  <title id="arch-title">Hexchora architecture</title>
   <desc id="arch-desc">Control plane, storage nodes, and devices. Management runs over 443 and a unix socket; the data plane runs NVMe/TCP TLS 1.3 on port 4421 and never crosses the control plane.</desc>
   <rect width="1100" height="780" fill="#faf9f6"/>
 

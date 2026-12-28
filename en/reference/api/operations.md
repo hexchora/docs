@@ -10,7 +10,7 @@ The operation log endpoint is listed below, followed by a call sequence from hea
 
 ### Description
 
-Reads the Control Plane operation audit log. This endpoint provides an incremental query interface over the `operations` table in `state/kurrent.db`.
+Reads the Control Plane operation audit log. This endpoint provides an incremental query interface over the `operations` table in `state/hexchora.db`.
 
 ### Query Parameters
 
@@ -89,7 +89,7 @@ curl -s "$BASE_URL/operations?op=platform.enroll&order=desc" \
       "status": "ok",
       "worker_id": "0a1b2c3d4e5f",
       "agent": "a1b2c3d4e5f6",
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89"
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89"
     }
   ]
 }
@@ -117,7 +117,7 @@ curl -s "$BASE_URL/boot-vars?mac=000c29b98b2d&hostname=worker-01&format=json"
 
 ### Check Agent Configuration and Capabilities
 
-The `agents` table in `state/kurrent.db` is read from inside the Control Plane container. The control plane and Agents both use host networking, so an Agent on the same host listens directly on host port 4840; set `base_url` to a host-reachable address such as `https://192.168.1.10:4840` (bracket IPv6: `https://[fd00:80::2]:4840`):
+The `agents` table in `state/hexchora.db` is read from inside the Control Plane container. The control plane and Agents both use host networking, so an Agent on the same host listens directly on host port 4840; set `base_url` to a host-reachable address such as `https://192.168.1.10:4840` (bracket IPv6: `https://[fd00:80::2]:4840`):
 
 ```yaml
 base_url: https://192.168.1.10:4840

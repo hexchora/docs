@@ -3,10 +3,10 @@
 The control-plane declaration (`ControlPlaneConfiguration`) defines the control plane's networking, PKI, server certificate, boot policy, authentication policy, deployment enrollment window and credential rotation. It is the only input for these parameters; dnsmasq configuration and PKI are derived from it at startup.
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: ControlPlaneConfiguration
 metadata:
-  name: kurrent-cp
+  name: hexchora-cp
 spec:
   networking:        # Required: interface plus at least one family (ipv4 / ipv6)
     interface: enp3s0
@@ -41,7 +41,7 @@ Except for `spec.networking` and `metadata.name`, every block has defaults. The 
 - `ipv6` declares `subnet`, `dhcpRange`, `dns` and `bootServerIp`, enabling a DHCPv6 pool, RA and DHCPv6 DNS on the same interface; `bootServerIp` is the control plane's address in that subnet (a single IPv6 address inside the subnet and outside the pool), and the effective server certificate SAN automatically includes `IP:<bootServerIp>` so both 443/4443 certificates and the HTTP redirect allowlist cover it; the default route is advertised by dnsmasq RA from the interface link-local address;
 - undeclared families render no DHCP pool, boot options, or nginx `listen` line; with only IPv4 declared, the `dhcp-range=::,static` placeholder is kept to disable dynamic DHCPv6. nginx listeners follow the declared families as `listen <port>` or `listen [::]:<port> ipv6only=on`.
 
-At startup the control plane generates `<state>/control-plane/dnsmasq/dnsmasq.conf` and `<state>/control-plane/state/pki/nginx/listen-{http,https,boot}.conf` from the declaration. **Generated files must not be edited by hand**, or they are overwritten on the next start. `kurrent config status` reports whether the generated file matches the declaration.
+At startup the control plane generates `<state>/control-plane/dnsmasq/dnsmasq.conf` and `<state>/control-plane/state/pki/nginx/listen-{http,https,boot}.conf` from the declaration. **Generated files must not be edited by hand**, or they are overwritten on the next start. `hexchora config status` reports whether the generated file matches the declaration.
 
 ## Policy Blocks
 

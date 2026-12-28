@@ -1,6 +1,6 @@
 # 仓库与分支
 
-Kurrent 的代码分属两个仓库：主仓库 [kurrent](https://github.com/dutyc/kurrent) 承载控制面、存储节点、CLI、WebUI 与引导脚本；固件仓库 [kurrent-firmware](https://github.com/dutyc/kurrent-firmware) 构建设备固件。
+Hexchora 的代码分属两个仓库：主仓库 [hexchora](https://github.com/hexchora/hexchora) 承载控制面、存储节点、CLI、WebUI 与引导脚本；固件仓库 [hexchora-firmware](https://github.com/hexchora/hexchora-firmware) 构建设备固件。
 
 默认部署使用两个仓库的 `main` 分支；无 TPM 设备使用两侧的 `legacy/no-tpm` 分支。其余分支为研究或归档线，不提供部署支持。
 

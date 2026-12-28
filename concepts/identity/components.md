@@ -20,7 +20,7 @@
 
 ## 恢复
 
-被吊销的节点恢复：签发新 bootstrap token，重跑 `kurrent join`。agent 启动自检会从公开 CRL 发现本地证书已失效，用新 token 重新 enroll。
+被吊销的节点恢复：签发新 bootstrap token，重跑 `hexchora join`。agent 启动自检会从公开 CRL 发现本地证书已失效，用新 token 重新 enroll。
 
 ## 接下来
 

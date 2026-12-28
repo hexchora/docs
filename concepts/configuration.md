@@ -3,24 +3,24 @@
 **声明式配置**把部署时人能选择的参数（网段、地址池、证书有效期、凭据轮换周期等）收进两份 YAML 声明：**控制面声明**与**节点声明**。声明是唯一输入，CLI 负责校验与收敛，容器编排只是实现细节。
 
 ```text
-control_plane/kurrent.yaml      → 控制面、dnsmasq 派生配置、PKI 与策略
-storager/kurrent.yaml           → 数据目录、后端与 NQN 命名域
+control_plane/hexchora.yaml      → 控制面、dnsmasq 派生配置、PKI 与策略
+storager/hexchora.yaml           → 数据目录、后端与 NQN 命名域
 <state>/storager/state/agent.id → 节点身份（join 写入，容器只读）
 ```
 
 节点身份不在声明里。它由控制面在签发引导 token 时分配，单独存为节点状态文件。两者的性质不同：声明是人能选择的参数，随仓库移动；身份是系统分配的事实，属于这台机器，不随仓库移动。
 
-`<state>` 是仓库外的状态根（系统部署为 `/var/lib/kurrent`，root 0700），由部署记录 `<state>/deployment.yaml` 固定。声明随仓库移动，运行时状态不随仓库移动。CA 私钥加密主密钥不属于声明，位于状态根之外（系统部署 `/etc/kurrent/ca-master.key`，实验部署 `~/.config/kurrent/ca-master.key`，可用 `KURRENT_CA_MASTER_KEY_FILE` 覆盖），由 `kurrent init` 生成并单独备份。
+`<state>` 是仓库外的状态根（系统部署为 `/var/lib/hexchora`，root 0700），由部署记录 `<state>/deployment.yaml` 固定。声明随仓库移动，运行时状态不随仓库移动。CA 私钥加密主密钥不属于声明，位于状态根之外（系统部署 `/etc/hexchora/ca-master.key`，实验部署 `~/.config/hexchora/ca-master.key`，可用 `HEXCHORA_CA_MASTER_KEY_FILE` 覆盖），由 `hexchora init` 生成并单独备份。
 
 ## 一份声明长什么样
 
 控制面声明的最小例子：
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: ControlPlaneConfiguration
 metadata:
-  name: kurrent-cp
+  name: hexchora-cp
 spec:
   networking:
     interface: enp3s0
@@ -37,7 +37,7 @@ spec:
 
 | 层 | 内容 | 位置 |
 | --- | --- | --- |
-| 声明 | 业务策略、网络、路径、命名域等人能选择的参数 | `kurrent.yaml` |
+| 声明 | 业务策略、网络、路径、命名域等人能选择的参数 | `hexchora.yaml` |
 | 节点状态 | 机器身份（agent_id） | `<state>/storager/state/agent.id` |
 | 编排 | 容器名、镜像、挂载目标、宿主网络与端口 | `docker-compose.yml` |
 | 运行时状态 | 部署注册窗口、会话、设备、Worker、盘、凭据、审计、CA 密文 | `<state>/control-plane/state/` |
@@ -58,7 +58,7 @@ spec:
 
 CLI 在组件镜像内运行同一份 schema，不在本地维护字段白名单。CLI 与运行时因此使用同一校验标准，不会出现 CLI 放行而运行时拒绝的分裂。校验在写盘前完成，失败时不修改任何文件，也不启动容器。
 
-`kurrent init` 与 `kurrent join` 分别收敛控制面与存储节点。收敛过程见[校验与生效](./configuration/validation.md)。
+`hexchora init` 与 `hexchora join` 分别收敛控制面与存储节点。收敛过程见[校验与生效](./configuration/validation.md)。
 
 ## 漂移与覆盖
 

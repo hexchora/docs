@@ -1,11 +1,11 @@
 # Configuration Reference
 
-Kurrent has two authoritative declarations: control-plane configuration and node configuration. Both use `kurrent.io/v1` and are validated by Pydantic models inside the components; the validation image the CLI invokes uses the same schema as runtime loading.
+Hexchora has two authoritative declarations: control-plane configuration and node configuration. Both use `hexchora.io/v1` and are validated by Pydantic models inside the components; the validation image the CLI invokes uses the same schema as runtime loading.
 
-- Control plane: the in-repository `control_plane/kurrent.yaml` is the source declaration; `kurrent init --system` installs it at `/etc/kurrent/kurrent.yaml`, which the container mounts read-only. `kind: ControlPlaneConfiguration`
-- Node: `storager/kurrent.yaml`, `kind: NodeConfiguration`
+- Control plane: the in-repository `control_plane/hexchora.yaml` is the source declaration; `hexchora init --system` installs it at `/etc/hexchora/hexchora.yaml`, which the container mounts read-only. `kind: ControlPlaneConfiguration`
+- Node: `storager/hexchora.yaml`, `kind: NodeConfiguration`
 
-Templates come from `kurrent config print init-defaults` and `kurrent config print node-defaults`, generated from the same source as the `.example` files in the repository. Runtime files are not committed.
+Templates come from `hexchora config print init-defaults` and `hexchora config print node-defaults`, generated from the same source as the `.example` files in the repository. Runtime files are not committed.
 
 ## Validation semantics
 
@@ -18,7 +18,7 @@ Templates come from `kurrent config print init-defaults` and `kurrent config pri
 | Protocol constants | nonce TTL, timeouts, and similar values stay in code, not in the declaration |
 | Deployment facts | Container paths, listen addresses, and credential files are not part of the declaration |
 
-Validation happens before anything is written. Declaration errors surface at `kurrent init` / `kurrent join`, not when a container starts.
+Validation happens before anything is written. Declaration errors surface at `hexchora init` / `hexchora join`, not when a container starts.
 
 ## Control-plane configuration
 
@@ -26,7 +26,7 @@ Validation happens before anything is written. Declaration errors surface at `ku
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `apiVersion` | string | yes | Fixed `kurrent.io/v1` |
+| `apiVersion` | string | yes | Fixed `hexchora.io/v1` |
 | `kind` | string | yes | Fixed `ControlPlaneConfiguration` |
 | `metadata.name` | string | yes | Control-plane name, 1–63 chars, lowercase letters, digits, dot or dash |
 | `spec` | object | yes | See below |
@@ -146,10 +146,10 @@ Rendered snippets are written to `<state>/control-plane/state/pki/nginx/tls-mana
 ### Complete example
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: ControlPlaneConfiguration
 metadata:
-  name: kurrent-cp
+  name: hexchora-cp
 spec:
   networking:
     interface: enp3s0
@@ -200,11 +200,11 @@ spec:
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `apiVersion` | string | yes | Fixed `kurrent.io/v1` |
+| `apiVersion` | string | yes | Fixed `hexchora.io/v1` |
 | `kind` | string | yes | Fixed `NodeConfiguration` |
 | `spec` | object | yes | See below |
 
-The node declaration has no `metadata` block: the node identity (12 lowercase hex characters, same form as the disk `os_tag`) is allocated by the control plane at bootstrap-token issuance and written by join to `storager/state/agent.id`, which both component containers mount read-only. It is both the control-plane registry key and the component certificate CN, bound by the bootstrap token, and should not be edited by hand. Nicknames belong to the control-plane ledger and are set in the WebUI or with `kurrent agents edit`.
+The node declaration has no `metadata` block: the node identity (12 lowercase hex characters, same form as the disk `os_tag`) is allocated by the control plane at bootstrap-token issuance and written by join to `storager/state/agent.id`, which both component containers mount read-only. It is both the control-plane registry key and the component certificate CN, bound by the bootstrap token, and should not be edited by hand. Nicknames belong to the control-plane ledger and are set in the WebUI or with `hexchora agents edit`.
 
 ### `spec.agent`
 
@@ -213,7 +213,7 @@ The node declaration has no `metadata` block: the node identity (12 lowercase he
 | `backend` | string | no | `nvmet` (default) | Data-plane backend |
 | `advertiseUrl` | string | no | Absolute http(s) URL, may be empty; no userinfo, query or fragment; IPv6 hosts must be bracketed | Agent address reachable from the control plane (the Agent listens directly on host port 4840); written to the registry on the first enroll, after which address changes are made in the control plane via `PUT /agents/{id}` |
 | `storagerIp` | string | yes | IPv4 or IPv6 literal without a zone id, IPv4-mapped IPv6, or loopback, unspecified, link-local or multicast addresses | Data-plane address; its address family selects whether the node's protected data-plane port binds `0.0.0.0` or `::`. Required (`join --storager-ip` writes it), otherwise declaration validation fails; auto-registration requires an IP literal (mandatory when `advertiseUrl` uses a hostname, otherwise enroll returns 400) |
-| `diskDir` | string | yes | Absolute host path | Disk image directory; join injects it as `KURRENT_DISK_DIR` for the compose mount |
+| `diskDir` | string | yes | Absolute host path | Disk image directory; join injects it as `HEXCHORA_DISK_DIR` for the compose mount |
 | `nqnBase` | string | yes | `nqn.<yyyy-mm>.<reverse-domain>` | Namespace for Host NQN and disk NQNs |
 
 ### `spec.controlPlane`
@@ -225,7 +225,7 @@ The node declaration has no `metadata` block: the node identity (12 lowercase he
 ### Complete example
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: NodeConfiguration
 spec:
   agent:
@@ -233,7 +233,7 @@ spec:
     advertiseUrl: https://192.168.80.10:4840
     storagerIp: 192.168.80.10
     diskDir: /storager_img
-    nqnBase: nqn.2026-07.com.kurrent
+    nqnBase: nqn.2026-12.com.hexchora
   controlPlane:
     url: https://192.168.80.1
 ```
@@ -245,23 +245,23 @@ Bracket IPv6 literals in URLs (for example `https://[fd00:80::2]` or `https://[f
 ### Control plane
 
 ```bash
-kurrent config print init-defaults > control_plane/kurrent.yaml
-$EDITOR control_plane/kurrent.yaml
-sudo kurrent config validate
-sudo kurrent config show     # effective form with defaults injected
-sudo kurrent init --system   # install at /etc/kurrent, start, wait for health
-sudo kurrent config status   # configHash, derived files, certificate drift
+hexchora config print init-defaults > control_plane/hexchora.yaml
+$EDITOR control_plane/hexchora.yaml
+sudo hexchora config validate
+sudo hexchora config show     # effective form with defaults injected
+sudo hexchora init --system   # install at /etc/hexchora, start, wait for health
+sudo hexchora config status   # configHash, derived files, certificate drift
 ```
 
-`init` is idempotent: rerun it after editing the in-repository declaration; a system deployment also updates `/etc/kurrent/kurrent.yaml`. A validation failure writes nothing; a startup failure rolls back to the previous declaration and restores service with a non-zero exit.
+`init` is idempotent: rerun it after editing the in-repository declaration; a system deployment also updates `/etc/hexchora/hexchora.yaml`. A validation failure writes nothing; a startup failure rolls back to the previous declaration and restores service with a non-zero exit.
 
 ### Node
 
 ```bash
-kurrent config print node-defaults > storager/kurrent.yaml
-$EDITOR storager/kurrent.yaml
-sudo kurrent config validate --node
-sudo kurrent join https://<control-plane> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
+hexchora config print node-defaults > storager/hexchora.yaml
+$EDITOR storager/hexchora.yaml
+sudo hexchora config validate --node
+sudo hexchora join https://<control-plane> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
 ```
 
 `join` generates the declaration from the template when missing and merges the control-plane address when it exists; `--storager-ip` writes `spec.agent.storagerIp` and overrides the declared value, and is required for nvmet when generating a declaration or when the declaration leaves it empty. The first run writes the node identity to `storager/state/agent.id` (`--agent-id` is required then and must match the state file on reruns). Node declaration errors fail before writing, not at container startup.
@@ -279,23 +279,23 @@ Derived objects and drift:
 | Server certificate | `spec.serverCert` | The 443 management certificate reports drift by default and is reissued after `rotateOnChange` is enabled; the 4443 boot leaf reissues automatically for effective SAN changes |
 | Component PKI | `spec.pki` | Checked at startup; missing or damaged material fails health |
 
-Runtime settings such as the deployment enrollment window and TPM attestation enforcement live in the `kv_settings` table in `state/kurrent.db`; they are not part of the declaration or `configHash`.
+Runtime settings such as the deployment enrollment window and TPM attestation enforcement live in the `kv_settings` table in `state/hexchora.db`; they are not part of the declaration or `configHash`.
 
 ## Environment variables
 
 | Variable | Effect | Scope |
 | --- | --- | --- |
-| `KURRENT_CONFIG_FILE` | Host path of the declaration; the CLI injects it into compose, and in the container it overrides the process read path | Control plane and node; for test injection |
-| `KURRENT_CA_MASTER_KEY_FILE` | Host path of the CA master key; the CLI injects it into compose and mounts it read-only into the container; must be outside the state root | Control-plane deployments |
-| `KURRENT_CP_CA_MASTER_KEY_FILE` | In-container CA master-key path (default `/run/secrets/ca-master.key`) | Control-plane process |
-| `KURRENT_CP_INSECURE` | Development mode allowing all requests | Local development only, never production |
-| `KURRENT_CP_OPENAPI` | Enables the OpenAPI document endpoints | Off by default |
-| `KURRENT_CP_ALARM_WEBHOOK` | Alarm delivery URL | Optional |
-| `KURRENT_CP_CREDENTIAL_ROTATION_HOURS` | Temporary override of the rotation period (hours) | Operations and tests |
-| `KURRENT_CP_CREDENTIAL_RECONCILE_INTERVAL` | Temporary override of the reconciliation period | Operations and tests |
-| `KURRENT_CP_CRL_REFRESH_INTERVAL` | Temporary override of the CRL re-sign period | Operations and tests |
-| `KURRENT_CP_AUDIT_MAX_ROWS` | Audit table row cap (default 500000; ≤0 disables row pruning) | Operations |
-| `KURRENT_CP_AUDIT_RETENTION_DAYS` | Audit table age cap in days (default 365; ≤0 disables age pruning) | Operations |
+| `HEXCHORA_CONFIG_FILE` | Host path of the declaration; the CLI injects it into compose, and in the container it overrides the process read path | Control plane and node; for test injection |
+| `HEXCHORA_CA_MASTER_KEY_FILE` | Host path of the CA master key; the CLI injects it into compose and mounts it read-only into the container; must be outside the state root | Control-plane deployments |
+| `HEXCHORA_CP_CA_MASTER_KEY_FILE` | In-container CA master-key path (default `/run/secrets/ca-master.key`) | Control-plane process |
+| `HEXCHORA_CP_INSECURE` | Development mode allowing all requests | Local development only, never production |
+| `HEXCHORA_CP_OPENAPI` | Enables the OpenAPI document endpoints | Off by default |
+| `HEXCHORA_CP_ALARM_WEBHOOK` | Alarm delivery URL | Optional |
+| `HEXCHORA_CP_CREDENTIAL_ROTATION_HOURS` | Temporary override of the rotation period (hours) | Operations and tests |
+| `HEXCHORA_CP_CREDENTIAL_RECONCILE_INTERVAL` | Temporary override of the reconciliation period | Operations and tests |
+| `HEXCHORA_CP_CRL_REFRESH_INTERVAL` | Temporary override of the CRL re-sign period | Operations and tests |
+| `HEXCHORA_CP_AUDIT_MAX_ROWS` | Audit table row cap (default 500000; ≤0 disables row pruning) | Operations |
+| `HEXCHORA_CP_AUDIT_RETENTION_DAYS` | Audit table age cap in days (default 365; ≤0 disables age pruning) | Operations |
 
 The declaration is the default source for policy; environment variables for background tasks and the audit window are temporary overrides. Container paths and listen addresses are fixed by compose and are not part of the declaration.
 

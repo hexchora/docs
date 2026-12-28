@@ -6,14 +6,14 @@
 | --- | --- | --- |
 | mTLS 客户端证书 | 443 双向 TLS | 人员证书默认 365 天，上限由声明控制；私钥由用户本地保管 |
 | 管理 token | `Authorization: Bearer` | 默认 24 小时，上限按声明；台账只存 sha256 摘要 |
-| 会话 | `__Host-kurrent_session` Cookie | 默认 12 小时；Cookie 只含 `{jti, exp, epoch}`，身份以服务端台账为准 |
+| 会话 | `__Host-hexchora_session` Cookie | 默认 12 小时；Cookie 只含 `{jti, exp, epoch}`，身份以服务端台账为准 |
 
 认证器链按证书 → token → 会话顺序串行尝试，首个成功即止；凭据无效返回 401，不降级。
 
 ## 管理 token
 
 ```bash
-kurrent token create --usage admin [--scope admin,readonly,enroll] [--ttl 24h]
+hexchora token create --usage admin [--scope admin,readonly,enroll] [--ttl 24h]
 ```
 
 - scope 是权限上限：`enroll` 只能签发 bootstrap token，不能签发 admin token，也不能读取管理接口。

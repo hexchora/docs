@@ -1,6 +1,6 @@
 # 安全模型
 
-Kurrent 的安全边界由四组彼此独立的信任组成：
+Hexchora 的安全边界由四组彼此独立的信任组成：
 
 | 边界 | 保护对象 | 信任锚 |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ nginx 按证书 issuer 判定主体类：
 - 组件在到期前 renew；控制面校验对端证书的序列号与 CRL。
 - 组件周期拉取 nodes CRL；CRL 缺失或过期时 fail-closed，不降级放行。
 - 吊销组件会同时删除其 bootstrap token，堵住“吊销后立刻换发新证书”的窗口。
-- 被吊销节点通过重新签发 token 与 `kurrent join` 恢复；恢复过程无需手工删除旧证书。
+- 被吊销节点通过重新签发 token 与 `hexchora join` 恢复；恢复过程无需手工删除旧证书。
 
 ## 设备面
 
@@ -122,9 +122,9 @@ PCR 基线覆盖固件、Secure Boot 策略与启动配置。升级固件、修�
 
 CA 私钥在状态根内以密文保存：
 
-- users、nodes、control 三类 CA 的根私钥与 boot CA 私钥均为 `KURRENT-CA-KEY-V1` AES-256-GCM 信封，文件权限 0600；附加认证数据（AAD）绑定 `kurrent-ca-key:v1|<kind>|<root_id>` 或 `kurrent-ca-key:v1|boot`，替换到别的根或类别会导致认证失败。
-- 主密钥为 32 字节随机值，位于状态根之外：系统部署为 `/etc/kurrent/ca-master.key`（root 0400），实验部署为 `~/.config/kurrent/ca-master.key`（0600），可用 `KURRENT_CA_MASTER_KEY_FILE` 覆盖；compose 只读挂载到控制面的 `/run/secrets/ca-master.key`，容器内路径由 `KURRENT_CP_CA_MASTER_KEY_FILE` 指定。
-- 缺失、长度不符、权限过宽、密文损坏或主密钥不匹配时控制面不回退明文，`/healthz` 返回 503 并记录启动错误；明文 CA 私钥被拒绝，需要重置状态根后重新 `kurrent init`。
+- users、nodes、control 三类 CA 的根私钥与 boot CA 私钥均为 `HEXCHORA-CA-KEY-V1` AES-256-GCM 信封，文件权限 0600；附加认证数据（AAD）绑定 `hexchora-ca-key:v1|<kind>|<root_id>` 或 `hexchora-ca-key:v1|boot`，替换到别的根或类别会导致认证失败。
+- 主密钥为 32 字节随机值，位于状态根之外：系统部署为 `/etc/hexchora/ca-master.key`（root 0400），实验部署为 `~/.config/hexchora/ca-master.key`（0600），可用 `HEXCHORA_CA_MASTER_KEY_FILE` 覆盖；compose 只读挂载到控制面的 `/run/secrets/ca-master.key`，容器内路径由 `HEXCHORA_CP_CA_MASTER_KEY_FILE` 指定。
+- 缺失、长度不符、权限过宽、密文损坏或主密钥不匹配时控制面不回退明文，`/healthz` 返回 503 并记录启动错误；明文 CA 私钥被拒绝，需要重置状态根后重新 `hexchora init`。
 - 主密钥需与状态根分开备份；丢失主密钥后无法解密状态备份中的 CA 私钥，重新生成 CA 会使既有证书与内嵌 boot CA 的签名固件失效。宿主 root 或运行中的控制面进程仍可读取主密钥并解密 CA 私钥，这是静态加密的边界。
 
 DHHC-1、派生 PSK 与叶证书私钥（包括 boot-server 叶证书、管理端/组件/client 叶私钥）仍以明文形式存在于必要位置：

@@ -1,6 +1,6 @@
 # 引导链
 
-一台设备从加电到挂载根文件系统，依次要完成三件事：确认执行的代码可信、确认请求方就是那台设备、确定要连接的存储目标。传统装机把这三件事的结果固定在机器和磁盘里；Kurrent 在每次启动时按当前绑定关系重新投影给设备。系统因此可以在不同机器之间流动，机器本身不携带任何固定身份。
+一台设备从加电到挂载根文件系统，依次要完成三件事：确认执行的代码可信、确认请求方就是那台设备、确定要连接的存储目标。传统装机把这三件事的结果固定在机器和磁盘里；Hexchora 在每次启动时按当前绑定关系重新投影给设备。系统因此可以在不同机器之间流动，机器本身不携带任何固定身份。
 
 主路径为 NVMe/TCP + TLS 1.3：系统盘通过网络以 NVMe 协议访问，传输全程加密。
 
@@ -38,7 +38,7 @@
 - boot CA 证书
 - 引导 HTTPS 端口（默认 4443）
 
-内嵌的意义在于：脚本与信任锚随镜像一起被签名保护，攻击者无法单独替换其中任何一项。控制面地址默认不在镜像里：固件在运行时按显式 `CONTROLLER_IP` 覆盖、DHCPv4 `next-server`、DHCPv6 option 59 HTTPS URL 主机地址的顺序发现控制面地址；option 59 的端口与路径被忽略，签名固件始终使用内嵌 boot CA 与引导 HTTPS 端口（默认 4443），不请求 option 59 指向的 `/boot/ipxe`。IPv6 首跳中，dnsmasq 的 DHCPv6 option 59 为 UEFI PXE 下发 `tftp://[<控制面地址>]/snponly.efi`（`boot_firmware=full` 设备下发 `ipxe.efi`），为 iPXE 用户类下发 `https://[<控制面地址>]:<端口>/boot/ipxe`；未签名默认固件通过 `ifconf --any` 并发初始化 IPv6 与 DHCPv4（有界超时，任一成功即取消另一族），在 `${next-server}` 缺失时链 DHCPv6 option 59 下发的 `${netX.dhcpv6/filename}`，控制面返回预置 `controller_ip`、`https-port`、`https-url` 的脚本并链入 `boot.ipxe.cfg`。此后的变量与设备接口都只通过 boot CA 锚定的 HTTPS 访问；部署路径的签名镜像使用内嵌菜单与脚本，经内嵌的引导 HTTPS 端口（默认 4443）访问，未签名调试脚本经 nginx HTTPS（`KURRENT_HTTPS_PORT`，默认 443）以 TOFU 固定叶证书。
+内嵌的意义在于：脚本与信任锚随镜像一起被签名保护，攻击者无法单独替换其中任何一项。控制面地址默认不在镜像里：固件在运行时按显式 `CONTROLLER_IP` 覆盖、DHCPv4 `next-server`、DHCPv6 option 59 HTTPS URL 主机地址的顺序发现控制面地址；option 59 的端口与路径被忽略，签名固件始终使用内嵌 boot CA 与引导 HTTPS 端口（默认 4443），不请求 option 59 指向的 `/boot/ipxe`。IPv6 首跳中，dnsmasq 的 DHCPv6 option 59 为 UEFI PXE 下发 `tftp://[<控制面地址>]/snponly.efi`（`boot_firmware=full` 设备下发 `ipxe.efi`），为 iPXE 用户类下发 `https://[<控制面地址>]:<端口>/boot/ipxe`；未签名默认固件通过 `ifconf --any` 并发初始化 IPv6 与 DHCPv4（有界超时，任一成功即取消另一族），在 `${next-server}` 缺失时链 DHCPv6 option 59 下发的 `${netX.dhcpv6/filename}`，控制面返回预置 `controller_ip`、`https-port`、`https-url` 的脚本并链入 `boot.ipxe.cfg`。此后的变量与设备接口都只通过 boot CA 锚定的 HTTPS 访问；部署路径的签名镜像使用内嵌菜单与脚本，经内嵌的引导 HTTPS 端口（默认 4443）访问，未签名调试脚本经 nginx HTTPS（`HEXCHORA_HTTPS_PORT`，默认 443）以 TOFU 固定叶证书。
 
 ## 设备身份
 
@@ -53,11 +53,11 @@
 ```ipxe
 #!ipxe
 # boot vars for 0a1b2c3d4e5f
-set disk-nqn nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89
+set disk-nqn nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89
 set storager-ip 192.168.80.3
 set data-plane-adrfam ipv4
 set storager-uri-host 192.168.80.3
-set hostnqn nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f
+set hostnqn nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f
 set nvmeof-secret DHHC-1:01:<base64>
 set nvmeof-tls-psk <64 hex>
 set nvmeof-tls-port 4421

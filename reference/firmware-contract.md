@@ -82,7 +82,7 @@ isset ${menu-url} && chain --replace --autofree ${menu-url} ||
 ```
 
 - `controller_ip` 为裸地址。未声明 `spec.networking.ipv6` 时该端点返回 404。
-- `https-port` 取控制面 HTTPS 配置端口（`KURRENT_HTTPS_PORT`，默认 443）；`https-url` 为该入口的绝对 URL。
+- `https-port` 取控制面 HTTPS 配置端口（`HEXCHORA_HTTPS_PORT`，默认 443）；`https-url` 为该入口的绝对 URL。
 - `boot.ipxe.cfg` 只在变量未预置时派生默认值：IPv4 由 DHCP `next-server` 与默认端口 443 派生；`controller_ip`、`https-port`、`https-url` 预置时原样复用。`menu-url` 由 `https-url` 拼装，`storager-ip` 默认取裸 `controller_ip`。
 - `boot.ipxe` 只在 `https-port` 未预置时默认 443，并只在 `next-server` 存在时链入 IPv4 配置路径；经 HTTPS 加载时不会因 `next-server` 缺失中断。
 - 设备身份统一取网卡设置 `${netX/mac}`（快照为 `q-mac` / `q-net-mac`），不使用仅由 DHCPv4 提供的 `${mac}`；主机名在 IPv6-only 下可以为空，`/boot-vars` 以 MAC 经设备台账识别绑定，主机名仅作存量回退。

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-labelledby="boot-title boot-desc">
-  <title id="boot-title">Kurrent boot chain</title>
+  <title id="boot-title">Hexchora boot chain</title>
   <desc id="boot-desc">One boot crosses three boundaries: a plaintext DHCP/TFTP first hop, an HTTPS identity and admission exchange between the device and the control plane, and an NVMe/TCP TLS 1.3 data-plane connection between the device and the storage node.</desc>
   <rect width="1200" height="700" fill="#faf9f6"/>
 

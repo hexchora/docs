@@ -22,7 +22,7 @@ UEFI 用目标机 `db`（固件内置的受信签名证书库）中的站点证�
 
 签名镜像内嵌静态脚本、boot CA 与引导 HTTPS 端口。内嵌的意义是把这些内容一起纳入签名保护：攻击者即使控制了网络，也无法单独替换脚本或信任锚。控制面地址默认不入镜像：固件在运行时按显式 `CONTROLLER_IP` 覆盖、DHCPv4 `next-server`、DHCPv6 option 59 HTTPS URL 主机地址的顺序发现控制面地址；option 59 的端口与路径被忽略，连接始终使用内嵌 boot CA 与引导端口（默认 4443）。IPv6 字面量在 HTTPS URL 中以方括号表示，证书 SAN 须包含该地址。未签名默认固件经 DHCPv6 option 59 的 `/boot/ipxe` 取得脚本。
 
-签名镜像使用内嵌的菜单与脚本，经内嵌的引导 HTTPS 端口（默认 4443）访问变量与设备接口，只信任内嵌的这张 boot CA，不采用首次连接信任（TOFU，即第一次连上谁就信谁）。未签名调试脚本经 nginx HTTPS（`KURRENT_HTTPS_PORT`，默认 443）以 TOFU 固定叶证书。因此引导服务器无法被冒充。
+签名镜像使用内嵌的菜单与脚本，经内嵌的引导 HTTPS 端口（默认 4443）访问变量与设备接口，只信任内嵌的这张 boot CA，不采用首次连接信任（TOFU，即第一次连上谁就信谁）。未签名调试脚本经 nginx HTTPS（`HEXCHORA_HTTPS_PORT`，默认 443）以 TOFU 固定叶证书。因此引导服务器无法被冒充。
 
 ## 验证范围
 

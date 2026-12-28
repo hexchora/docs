@@ -1,6 +1,6 @@
 # Contributing
 
-Kurrent is led by a small group of maintainers, with AI used for assisted implementation. Contribution is assessed not by code volume but by understanding of the system's load-bearing structure.
+Hexchora is led by a small group of maintainers, with AI used for assisted implementation. Contribution is assessed not by code volume but by understanding of the system's load-bearing structure.
 
 ## Repository layout
 
@@ -10,21 +10,22 @@ Kurrent is led by a small group of maintainers, with AI used for assisted implem
 - **`cli/`** — Single-binary CLI written in Go.
 - **`webui/`** — React management UI and nginx deployment.
 - **`tftp/`, `dnsmasq/`** — Boot scripts, first-hop firmware, and DHCP configuration.
-- **`docs/`** — Bilingual documentation site (VitePress); the API reference lives in `docs/reference/api/`.
 - **`tests/`** — Python tests, deployment probes, and test tooling.
 - **`about/`** — Architecture, roadmap, and project notes.
 
-The repository tracks products, verification, and public documentation only. Upstream reference sources, audit evidence, design blueprints, personal deliverables, and old documentation snapshots live under the local `.local/` directory; runtime data such as disk images is pointed at an out-of-repository directory by `spec.agent.diskDir` / `KURRENT_DISK_DIR`. Neither is versioned.
+The repository tracks products, verification, and public documentation only. Upstream reference sources, audit evidence, design blueprints, personal deliverables, and old documentation snapshots live under the local `.local/` directory; runtime data such as disk images is pointed at an out-of-repository directory by `spec.agent.diskDir` / `HEXCHORA_DISK_DIR`. Neither is versioned.
 
-Firmware lives in the separate `dutyc/kurrent-firmware` repository, which maintains only iPXE difference patches and build assets.
+Firmware lives in the separate `hexchora/hexchora-firmware` repository, which maintains only iPXE difference patches and build assets.
+
+The documentation site lives in the separate [hexchora/docs](https://github.com/hexchora/docs) repository; the API reference is under `reference/api/`.
 
 ## Build and test
 
 | Target | Command |
 | --- | --- |
 | Docs | `npm ci && npm run docs:build` |
-| Docs (Pages form) | `VITEPRESS_BASE=/kurrent/ VITEPRESS_NO_CLEAN=1 npm run docs:build` |
-| CLI | `mkdir -p bin && cd cli && go vet ./... && go test ./... && go build -o ../bin/kurrent .` |
+| Docs (Pages form) | `VITEPRESS_BASE=/docs/ DOCS_SITE_URL=https://hexchora.github.io VITEPRESS_NO_CLEAN=1 npm run docs:build` |
+| CLI | `mkdir -p bin && cd cli && go vet ./... && go test ./... && go build -o ../bin/hexchora .` |
 | Control plane and nodes | `.venv-linux/bin/python -m pytest tests/ -q` |
 | WebUI | `cd webui/app && npm ci && npm test && npm run build` |
 | Deployment probe | `bash tests/deploy/probe_edge.sh` against a running deployment |
@@ -36,7 +37,7 @@ Changes touching the boot chain, credentials, or data plane need an end-to-end v
 ## Documentation rules
 
 - Chinese is the default site and `/en/` is its isomorphic English mirror; add or change pages in pairs and keep the page sets aligned.
-- Interfaces are authoritative in the bilingual pages under `docs/reference/api/`, maintained as a synchronized pair.
+- Interfaces are authoritative in the bilingual pages under `reference/api/`, maintained as a synchronized pair.
 - Internal risk identifiers, trust-level codes, and test counts must not appear; state facts with descriptive names.
 - Unimplemented capabilities must not be described as implemented; the roadmap and current boundaries must match the code.
 - Site-internal links use relative `.md` paths; manual links on the homepage must remain compatible with GitHub Pages `.html` output.

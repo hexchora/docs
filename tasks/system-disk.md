@@ -49,8 +49,8 @@
 
 ```bash
 # download the golden-image-setup artifact from the firmware CI, or generate locally:
-git clone https://github.com/dutyc/kurrent-firmware
-cd kurrent-firmware
+git clone https://github.com/hexchora/hexchora-firmware
+cd hexchora-firmware
 bash golden/shared/build-grub-efi.sh
 python3 golden/shared/embed-components.py
 ls dist/golden/*/golden-image-setup-*.sh
@@ -104,7 +104,7 @@ A–F：装依赖与内核 → 写 initramfs 消费模块 → 修 fstab 与 GRUB
 
 修改 fstab 与 GRUB 前保留 `.golden-*.bak`；转换前 GPT 备份到 `/root/golden-image-gpt-512-*.bak`，冷启动验收通过前保留。
 
-磁盘契约与实现细节见固件仓[发行版矩阵](https://github.com/dutyc/kurrent-firmware/blob/main/docs/zh/distributions.md)。
+磁盘契约与实现细节见固件仓[发行版矩阵](https://github.com/hexchora/hexchora-firmware/blob/main/docs/zh/distributions.md)。
 
 ## 部署到存储节点
 

@@ -17,7 +17,7 @@ Creates a system disk LUN for a given Worker. System disks are categorized by (o
 3. Select a storage Agent (`disk_agent` if given; otherwise the placement policy decides: candidates must be enabled with a ready data plane, and for `type=master` must hold that master locally — no usable candidate returns `503` with `detail.excluded` explaining each node).
 4. Assemble the disk NQN (`base-nqn:worker-id.os.<os_tag>`) and backing filename (`worker-id.os.<os_tag>.img`).
 5. Call the Agent to create the disk target (master clone or empty disk).
-6. Update the Worker’s `disks` inventory in the `workers` table in `state/kurrent.db` (append to array). On the first disk creation, `state` transitions from `registered` to `ready`; **that disk is also written to `default_disk`** (it is the Worker’s only disk, so no extra default-disk call is needed).
+6. Update the Worker’s `disks` inventory in the `workers` table in `state/hexchora.db` (append to array). On the first disk creation, `state` transitions from `registered` to `ready`; **that disk is also written to `default_disk`** (it is the Worker’s only disk, so no extra default-disk call is needed).
 7. **Issue on disk creation**: when the disk lands on an nvmet-backed node and the Worker has no key yet, the Control Plane generates a DHHC-1 key locally and pushes it (audited as `credential.issue`, see this section) — an existing key is not rotated (key follows the Worker; multiple disks share one key).
 
 This endpoint resides under the `/luns/` namespace to reserve space for future data disks (`/luns/data`). In a multi-disk scenario, the default boot disk is determined by the `disk` (os_tag) parameter of `PUT /workers/{worker_id}/default-disk` (the second and later disks never rewrite the default automatically).
@@ -80,8 +80,8 @@ curl -s -X POST "$BASE_URL/workers/0a1b2c3d4e5f/luns/disk" \
   "disks": [
     {
       "agent": "a1b2c3d4e5f6",
-      "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # NVMe-oF data-plane identifier (authoritative; suffix carries os_tag)
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # compatibility field (derived from the NQN)
+      "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # NVMe-oF data-plane identifier (authoritative; suffix carries os_tag)
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # compatibility field (derived from the NQN)
       "filename": "0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
       "backing": "/data/storager_img/0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
       "os": "ubuntu",
@@ -113,8 +113,8 @@ curl -s -X POST "$BASE_URL/workers/0a1b2c3d4e5f/luns/disk" \
   "disks": [
     {
       "agent": "a1b2c3d4e5f6",
-      "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
+      "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
       "filename": "0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e.img",
       "backing": "/data/storager_img/0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e.img",
       "os": "ubuntu",
@@ -226,8 +226,8 @@ curl -s -X POST "$BASE_URL/workers/luns/disk/batch" \
 ```json
 {
   "succeeded": [
-    { "worker_id": "0a1b2c3d4e5f", "agent": "a1b2c3d4e5f6", "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89" },
-    { "worker_id": "2a3b4c5d6e7f", "agent": "e5f601234567", "iqn": "iqn.2026-07.com.kurrent:2a3b4c5d6e7f.ubuntu.a1b2c3d4e5f6" }
+    { "worker_id": "0a1b2c3d4e5f", "agent": "a1b2c3d4e5f6", "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89" },
+    { "worker_id": "2a3b4c5d6e7f", "agent": "e5f601234567", "iqn": "iqn.2026-12.com.hexchora:2a3b4c5d6e7f.ubuntu.a1b2c3d4e5f6" }
   ],
   "skipped": [
     { "worker_id": "1a2b3c4d5e6f", "reason": "already has a ubuntu 24.04 system disk" }
@@ -354,7 +354,7 @@ Deletes a single system disk of a given Worker (by the disk-level random identif
 
 1. Verify the Worker exists and has a disk with that `os_tag` (returns `404` if not).
 2. Call the hosting Agent to delete the target (nvmet subsystem).
-3. Remove the disk entry from the Worker’s `disks` array in the `workers` table in `state/kurrent.db`.
+3. Remove the disk entry from the Worker’s `disks` array in the `workers` table in `state/hexchora.db`.
 4. Cleanup linkage: if the deleted disk was the default boot disk (`default_disk` equals its `os_tag`), both `default_disk` and any matching (same-OS) `boot.menu_default` are cleared (to prevent iPXE from booting to a deleted disk); **if exactly one disk remains, it becomes the default boot disk**.
 5. When the last disk is deleted, `state` reverts from `ready` to `registered` (waiting for a new disk to be created).
 
@@ -497,9 +497,9 @@ is injected via `/boot-vars` to override the firmware's built-in default (the fi
 from the SMBIOS UUID by default; without the override authentication always fails).
 
 **Push reconciliation**: the per-Agent outcome of every push is
-recorded in the `credential_pushes` table in `state/kurrent.db` (key = `worker_id/agent_id`, storing the audit hash of the
+recorded in the `credential_pushes` table in `state/hexchora.db` (key = `worker_id/agent_id`, storing the audit hash of the
 pushed key and a monotonic `generation`, never the plaintext). A control-plane reconciliation
-thread (default interval 60s, `KURRENT_CP_CREDENTIAL_RECONCILE_INTERVAL` seconds, 0 disables)
+thread (default interval 60s, `HEXCHORA_CP_CREDENTIAL_RECONCILE_INTERVAL` seconds, 0 disables)
 compares desired state against the records: pairs whose key hash matches and whose **per-pair
 application is confirmed** are skipped, everything else is replayed idempotently — closing three
 silent gaps: failed pushes without retry, crash windows (ledger changed, nothing pushed) and
@@ -539,16 +539,16 @@ setting/deleting credentials, device bind/unbind/rebind
 
 **Periodic rotation**: each reconciliation cycle first checks the DHHC-1 key age
 (`rotated_at`, falling back to `updated_at` / `created_at`). Past
-`KURRENT_CP_CREDENTIAL_ROTATION_HOURS` (default 24 hours, `<=0` disables it) the key is rotated:
+`HEXCHORA_CP_CREDENTIAL_ROTATION_HOURS` (default 24 hours, `<=0` disables it) the key is rotated:
 a new key is generated and pushed to every target Agent of that Worker, and the ledger
-the `credentials` table in `state/kurrent.db` is switched **only after all pushes succeed** (`rotated_at` /
+the `credentials` table in `state/hexchora.db` is switched **only after all pushes succeed** (`rotated_at` /
 `updated_at` refreshed, `credential.rotate` audited). If any target fails or is degraded (TLS not
 in effect), already-delivered targets get the old key pushed back and the ledger stays unchanged,
 retrying next cycle; entries without an nvmet target are skipped. Until the switch, `/boot-vars` still projects the old key,
 so the window in which hosts hold the new key covers only the push itself.
 
 Static storage boundary: the plaintext key lands in exactly four places along the
-chain — the control-plane `credentials` table in `state/kurrent.db`, the Agent container credential cache (which also
+chain — the control-plane `credentials` table in `state/hexchora.db`, the Agent container credential cache (which also
 holds the derived TLS PSK; both 0600), the storage node configfs (kernel hosts matrix `dhchap_key`),
 and the storage node's kernel global `.nvme` keyring (TLS PSK, at runtime). **No application-layer
 encryption is introduced**; the boundary is the deployer's responsibility (disk/host persistence
@@ -653,7 +653,7 @@ curl -s "$BASE_URL/workers/0a1b2c3d4e5f/credential" -H "Authorization: Bearer $T
 
 When there is no entry, `exists=false` and `secret_hash` is absent; the `push` projection is
 still returned (revocation delivery stays visible).
-CLI: `kurrent workers credential show|set|revoke <worker_id>`; WebUI: the dedicated "NVMe-oF Credential"
+CLI: `hexchora workers credential show|set|revoke <worker_id>`; WebUI: the dedicated "NVMe-oF Credential"
 tab on the Worker detail page (shown only when the Worker has an NVMe-oF disk).
 
 ---

@@ -24,8 +24,8 @@ Worker 是计算身份。Worker 的创建、查询、状态、删除、换绑与
 控制面会：
 
 1. 分配唯一的 12 位小写 hex `worker_id`；传了 `hostname` 时校验格式（不得为 12 位小写 hex），非空时检查 hostname 唯一性；传了 `mac` 时校验 `mac`
-2. 写入 `state/kurrent.db 的 workers 表`（`disks` 为空数组，`state=registered`）
-3. 传了 `mac` 时绑定设备（写 `state/kurrent.db 的 devices 表` 的 `bound_worker_id`；hostname 非空时同步写 `dnsmasq/dhcp-hosts.conf`，dnsmasq 自监听该文件变化，无需 HUP）
+2. 写入 `state/hexchora.db 的 workers 表`（`disks` 为空数组，`state=registered`）
+3. 传了 `mac` 时绑定设备（写 `state/hexchora.db 的 devices 表` 的 `bound_worker_id`；hostname 非空时同步写 `dnsmasq/dhcp-hosts.conf`，dnsmasq 自监听该文件变化，无需 HUP）
 
 ### 请求体字段
 
@@ -114,7 +114,7 @@ set menu-timeout 1
 
 ### 说明
 
-修改指定 Worker 的 **MAC 地址绑定**（hostname 不变），内部映射为**设备换绑**。绑定关系以设备台账 `state/kurrent.db 的 devices 表` 为权威，`dnsmasq/dhcp-hosts.conf` 只是派生投影。控制面会：
+修改指定 Worker 的 **MAC 地址绑定**（hostname 不变），内部映射为**设备换绑**。绑定关系以设备台账 `state/hexchora.db 的 devices 表` 为权威，`dnsmasq/dhcp-hosts.conf` 只是派生投影。控制面会：
 
 1. 校验 Worker 存在（不存在时返回 `404`）
 2. 校验新 MAC 格式（非法返回 `400`）与设备状态：新 MAC 须已登记、已有 TPM 身份，且为池中设备（`pooled`）或已绑定到本 Worker（幂等，`changed=false`）；未登记、无 TPM 身份、已吊销或已绑定其他 Worker 返回 `409`
@@ -232,7 +232,7 @@ curl -s -X POST "$BASE_URL/workers/batch" \
 
 ### 说明
 
-列出当前所有 Worker 台账。返回结果中的 `mac` 字段来自设备台账（`state/kurrent.db 的 devices 表` 中绑定到该 Worker 的设备）的反查。`dnsmasq/dhcp-hosts.conf` 只是派生投影。
+列出当前所有 Worker 台账。返回结果中的 `mac` 字段来自设备台账（`state/hexchora.db 的 devices 表` 中绑定到该 Worker 的设备）的反查。`dnsmasq/dhcp-hosts.conf` 只是派生投影。
 
 ### curl
 
@@ -252,8 +252,8 @@ curl -s "$BASE_URL/workers" \
     "disks": [
       {
         "agent": "a1b2c3d4e5f6",
-        "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
-        "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+        "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+        "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
         "filename": "0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
         "backing": "/data/storager_img/0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
         "os": "ubuntu",
@@ -424,8 +424,8 @@ curl -s "$BASE_URL/workers/0a1b2c3d4e5f/status" \
     "disks": [
       {
         "agent": "a1b2c3d4e5f6",
-        "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
-        "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+        "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+        "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
         "filename": "0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
         "backing": "/data/storager_img/0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
         "os": "ubuntu",
@@ -455,8 +455,8 @@ curl -s "$BASE_URL/workers/0a1b2c3d4e5f/status" \
         "os": "ubuntu",
         "exists": true,
         "target": {
-          "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
-          "iqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+          "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+          "iqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
           "luns": [
             {
               "lun": 1,
@@ -526,11 +526,11 @@ curl -s "$BASE_URL/workers/0a1b2c3d4e5f/disks/status" \
     {
       "os_tag": "0d26b6f33a89",
       "os": "ubuntu",
-      "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+      "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
       "exported": true,
-      "hosts": ["nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f"],
-      "controllers": ["nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f"],
+      "hosts": ["nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f"],
+      "controllers": ["nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f"],
       "size": 42949672960,
       "physical_bytes": 12884901888,
       "error": null
@@ -553,13 +553,13 @@ curl -s "$BASE_URL/workers/0a1b2c3d4e5f/disks/status" \
 
 删除 Worker。控制面会：
 
-1. 从 `kurrent.db 的 workers 表` 找到该 Worker 的 disk/cd 台账
+1. 从 `hexchora.db 的 workers 表` 找到该 Worker 的 disk/cd 台账
 2. **吊销凭据推送**：向持有其盘的已登记 Agent 推送吊销（Agent 摘除 hosts 登记并清缓存）——删除前唯一一次凭据推送
 3. **联动解绑设备**：所有 `bound_worker_id` 为该 Worker 的设备回池（`state=pooled`、`bound_worker_id=null`，设备**不吊销**）——先解绑落盘，解绑失败则中止删除
 4. 如果存在 cd target，先删 cd
 5. 再删 disk target
-6. 从 `kurrent.db 的 workers 表` 删除该 Worker
-7. **清空该 Worker 的凭据痕迹**：删掉 `state/kurrent.db 的 credentials 表` 的密钥条目与该 Worker 的推送台账（审计 `credential.forget`）。Worker 已不存在，若留下孤儿条目它既不可见（`GET /credential` 对不存在的 Worker 返回 404）也不可删，且同 id 的 Worker 重建时会**静默继承旧密钥**并把旧钥推给新机器的盘
+6. 从 `hexchora.db 的 workers 表` 删除该 Worker
+7. **清空该 Worker 的凭据痕迹**：删掉 `state/hexchora.db 的 credentials 表` 的密钥条目与该 Worker 的推送台账（审计 `credential.forget`）。Worker 已不存在，若留下孤儿条目它既不可见（`GET /credential` 对不存在的 Worker 返回 404）也不可删，且同 id 的 Worker 重建时会**静默继承旧密钥**并把旧钥推给新机器的盘
 8. hostname 非空时从 `dnsmasq/dhcp-hosts.conf` 删除 `mac,hostname` 这一行（dnsmasq 自监听文件变化，无需 HUP）
 
 `POST /workers/delete/batch` 同样联动解绑并清理凭据痕迹。

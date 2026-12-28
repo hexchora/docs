@@ -64,7 +64,7 @@ SNP 栈只能从 UEFI 设置或厂商文档确认；命令需要 `mokutil` 与 `
 - 包版本低于 1.5.0 时按 `storager/nvmeof/nvmet-host/README.md` 源码安装。
 - 4421 建口失败时节点上报未就绪，控制面拒绝引导，不回落明文。
 
-`host-prepare.sh` 需 root，幂等加载模块、挂载 configfs 并持久化；诊断用 `kurrent host check --role storage`。
+`host-prepare.sh` 需 root，幂等加载模块、挂载 configfs 并持久化；诊断用 `hexchora host check --role storage`。
 
 ## 数据盘
 
@@ -77,10 +77,10 @@ SNP 栈只能从 UEFI 设置或厂商文档确认；命令需要 `mokutil` 与 `
 
 - 控制面管理面无 TCP 监听；nvmet-host 走共享卷 UDS。
 - 控制面容器不挂载 `docker.sock`。
-- CA 私钥密文、`kurrent.db 的 users 表`、`kurrent.db 的 sessions 表`、`admin.conf`、`audit.db 的 auth_audit 表` 为 600；CA 主密钥为 32 字节、权限 0400/0600，位于状态根之外。
+- CA 私钥密文、`hexchora.db 的 users 表`、`hexchora.db 的 sessions 表`、`admin.conf`、`audit.db 的 auth_audit 表` 为 600；CA 主密钥为 32 字节、权限 0400/0600，位于状态根之外。
 - 运行时容器统一使用宿主网络并直接监听宿主端口，`ufw`/`nft`（或 `iptables`/`ip6tables`）入站规则直接生效；按部署页的端口清单放通。
 
-`sudo kurrent host check`（分机用 `--role control|storage`，同机用 `all`）；`--strict` 把 SKIP 计为失败。完整检查项见[安全检查清单](../setup/deployment.md#安全检查清单)与[日常运维](../tasks/operations.md#安全基线)。
+`sudo hexchora host check`（分机用 `--role control|storage`，同机用 `all`）；`--strict` 把 SKIP 计为失败。完整检查项见[安全检查清单](../setup/deployment.md#安全检查清单)与[日常运维](../tasks/operations.md#安全基线)。
 
 ## 接下来
 

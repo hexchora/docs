@@ -1,6 +1,6 @@
 # Security Model
 
-Kurrent's security boundary consists of four independent trusts:
+Hexchora's security boundary consists of four independent trusts:
 
 | Boundary | Protected object | Anchor |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Every management request writes an audit record to the separate `state/audit.db`
 - Components renew before expiry; the control plane checks the peer serial against the CRL.
 - Components periodically fetch the nodes CRL; a missing or expired CRL fails closed instead of allowing traffic.
 - Revoking a component also deletes its bootstrap tokens, closing the window where a certificate could be reissued immediately.
-- A revoked node is recovered by issuing a new token and running `kurrent join`; the old certificate does not need manual deletion.
+- A revoked node is recovered by issuing a new token and running `hexchora join`; the old certificate does not need manual deletion.
 
 ## Device Plane
 
@@ -114,9 +114,9 @@ The baseline is recorded when the first attestation succeeds. If that first atte
 
 CA private keys are stored as ciphertext inside the state root:
 
-- Root private keys for the users, nodes and control CAs and the boot CA key are `KURRENT-CA-KEY-V1` AES-256-GCM envelopes with mode 0600; associated data (AAD) binds `kurrent-ca-key:v1|<kind>|<root_id>` or `kurrent-ca-key:v1|boot`, so moving a ciphertext to another root or kind fails authentication.
-- The master key is 32 random bytes outside the state root: `/etc/kurrent/ca-master.key` (root 0400) for system deployments, `~/.config/kurrent/ca-master.key` (0600) for lab deployments, overridable with `KURRENT_CA_MASTER_KEY_FILE`; compose mounts it read-only into the control plane at `/run/secrets/ca-master.key`, referenced by `KURRENT_CP_CA_MASTER_KEY_FILE`.
-- A missing, wrong-length, over-permissive, tampered or mismatched key makes the control plane fail closed without plaintext fallback: `/healthz` returns 503 and the startup error is recorded. Plaintext CA private keys are rejected and require resetting the state root and re-running `kurrent init`.
+- Root private keys for the users, nodes and control CAs and the boot CA key are `HEXCHORA-CA-KEY-V1` AES-256-GCM envelopes with mode 0600; associated data (AAD) binds `hexchora-ca-key:v1|<kind>|<root_id>` or `hexchora-ca-key:v1|boot`, so moving a ciphertext to another root or kind fails authentication.
+- The master key is 32 random bytes outside the state root: `/etc/hexchora/ca-master.key` (root 0400) for system deployments, `~/.config/hexchora/ca-master.key` (0600) for lab deployments, overridable with `HEXCHORA_CA_MASTER_KEY_FILE`; compose mounts it read-only into the control plane at `/run/secrets/ca-master.key`, referenced by `HEXCHORA_CP_CA_MASTER_KEY_FILE`.
+- A missing, wrong-length, over-permissive, tampered or mismatched key makes the control plane fail closed without plaintext fallback: `/healthz` returns 503 and the startup error is recorded. Plaintext CA private keys are rejected and require resetting the state root and re-running `hexchora init`.
 - Back up the master key separately from the state root; losing it makes the CA keys in state backups undecryptable, and regenerating the CAs invalidates existing certificates and signed firmware that embeds the boot CA. Host root or a running control-plane process can still read the master key and decrypt CA keys; that is the boundary of this at-rest encryption.
 
 DHHC-1 keys, derived PSKs and leaf private keys (including the boot-server leaf, management/component/client leaf keys) still exist in plaintext where the chain requires them:

@@ -15,7 +15,7 @@
 | openSUSE Leap 16.0 | online installer（Agama） | Agama profile | dracut `95nvmeof` + `nvmeof-connect` | 6.12 |
 | Arch Linux（rolling，2026.11.01 ISO） | arch ISO | archinstall | mkinitcpio 钩子 `nvmeof` + `nvmeof-connect` | 7.3 |
 
-验收指完整链路：PXE 冷启动 → 固件段认证 → GRUB → 内核 → initramfs 消费 NBFT/NBCT → rootfs → 登录提示符。仅验证到 GRUB 或内核启动不构成验收。逐版本的安装介质版本、内核小版本与验收日期见固件仓库[发行版矩阵](https://github.com/dutyc/kurrent-firmware/blob/main/docs/zh/distributions.md)。
+验收指完整链路：PXE 冷启动 → 固件段认证 → GRUB → 内核 → initramfs 消费 NBFT/NBCT → rootfs → 登录提示符。仅验证到 GRUB 或内核启动不构成验收。逐版本的安装介质版本、内核小版本与验收日期见固件仓库[发行版矩阵](https://github.com/hexchora/hexchora-firmware/blob/main/docs/zh/distributions.md)。
 
 8 个发行版均已通过真实控制面完成完整冷启动验收：7 个使用 Secure Boot + TPM，Arch Linux 为非 Secure Boot。双栈部署下的 IPv6 引导另在 7 个 Secure Boot + TPM 发行版验证到登录提示符与 TPM `proven`；不声明 IPv4 的 IPv6-only 控制面部署与 8 个发行版的 IPv6-only 矩阵（7 个 Secure Boot + TPM，Arch Linux 为非 Secure Boot）已通过验收。真机硬件尚未验证。
 
@@ -91,4 +91,4 @@ RHEL 9.x 尚未实测；其内核为 5.14 系，NVMe/TCP TLS 是上游 6.7+ 特�
 - [系统盘定制](../tasks/system-disk.md)
 - [构建签名固件](../tasks/build-firmware.md)
 - [固件契约](./firmware-contract.md)
-- 固件仓库发行版矩阵：<https://github.com/dutyc/kurrent-firmware/blob/main/docs/zh/distributions.md>
+- 固件仓库发行版矩阵：<https://github.com/hexchora/hexchora-firmware/blob/main/docs/zh/distributions.md>

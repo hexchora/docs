@@ -4,7 +4,7 @@ Every management request appends one record to the `auth_audit` table in `state/
 
 The audit table is a fixed-capacity rolling window: it keeps the most recent 500,000 rows or 365 days, whichever comes first, and drops the oldest records beyond that. Row-cap pruning is amortised after batch commits; age pruning runs once a day in the maintenance thread. `auth_audit` and `operations` share the same retention policy in separate databases.
 
-If the write fails or the audit queue is unavailable, the request returns 503 (fail-closed). Authenticated principals are rate limited per principal (600 requests per minute by default, override with `KURRENT_CP_RATE_LIMIT_MANAGEMENT`); anonymous failures are sampled per source within a global budget. Over-limit requests return 429 and leave only throttled alarms, so floods do not amplify audit writes.
+If the write fails or the audit queue is unavailable, the request returns 503 (fail-closed). Authenticated principals are rate limited per principal (600 requests per minute by default, override with `HEXCHORA_CP_RATE_LIMIT_MANAGEMENT`); anonymous failures are sampled per source within a global budget. Over-limit requests return 429 and leave only throttled alarms, so floods do not amplify audit writes.
 
 ## Alarm Events
 
@@ -20,7 +20,7 @@ Eight event classes are written as `event=alarm`:
 
 ## Delivery
 
-With `KURRENT_CP_ALARM_WEBHOOK` set, alarm events are POSTed as JSON by a background queue; delivery stays outside the request path.
+With `HEXCHORA_CP_ALARM_WEBHOOK` set, alarm events are POSTed as JSON by a background queue; delivery stays outside the request path.
 
 ## What's next
 

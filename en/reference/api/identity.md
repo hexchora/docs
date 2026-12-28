@@ -12,7 +12,7 @@ Management identities are issued by three CA roots. The endpoints below cover on
 
 The control plane issues a **node-bound bootstrap token** (`<6-hex>.<16-hex>`, only the sha256 hash is stored, TTL defaults to **60 minutes**, max 24 hours): issuance may specify `agent_id` (only 12 lowercase hex characters, requires admin credentials); when omitted the control plane allocates a new identity, and enroll only accepts that identity. Tokens are **single-use by default**: an allowance is reserved atomically before issuance and released if issuance fails; bulk onboarding uses `max_uses` (`--uses N`, 1..1000 and no higher than `spec.pki.bootstrapTokenMaxUses`, default 100) explicitly instead of unlimited reuse. Every issuance is a new token (plaintext unrecoverable); **revocation is supported** (`DELETE /pki/tokens/{token_id}`, deletion takes effect immediately); unrevoked tokens expire naturally.
 
-The node identity is a machine identity and accepts only 12 lowercase hex characters. The control plane allocates it when a bootstrap token is issued (a new identity when `agent_id` is omitted, or the supplied existing identity for recovery) and returns it in the response and the printed join command; `kurrent token create` and the WebUI only call this endpoint and consume the returned `agent_id`. Join writes it to `storager/state/agent.id` under the node state root, which is not part of the node declaration. Nicknames belong to the control-plane ledger.
+The node identity is a machine identity and accepts only 12 lowercase hex characters. The control plane allocates it when a bootstrap token is issued (a new identity when `agent_id` is omitted, or the supplied existing identity for recovery) and returns it in the response and the printed join command; `hexchora token create` and the WebUI only call this endpoint and consume the returned `agent_id`. Join writes it to `storager/state/agent.id` under the node state root, which is not part of the node declaration. Nicknames belong to the control-plane ledger.
 
 The `nvmet-host` component credential is **not issued here**: when an agent enrolls with `backend=nvmet`, the control plane derives one (bound to agent_id) and returns it in the enroll/renew response; the agent persists it to `storager/bootstrap/nvmet-host.token` under the node state root for the nvmet-host container (capability-driven derivation — issuance does not foresee the backend).
 
@@ -73,7 +73,7 @@ The `token` plaintext is visible only in this response (storage keeps only the
 sha256 hash). `usage=["enroll"]` is a node bootstrap token (bound to `agent_id`,
 single-use by default, 60 minutes); `usage=["admin"]` with `scopes=["admin"]` is a
 management token (authenticator-chain Bearer; same as
-`kurrent token create --usage admin`).
+`hexchora token create --usage admin`).
 
 #### Common errors
 
@@ -118,11 +118,11 @@ curl -s -X DELETE "$BASE_URL/pki/tokens/a1b2c3" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Returns `{"revoked": "a1b2c3"}` on success; `404` when the token does not exist. The WebUI "Credentials" page and `kurrent token list|revoke` are the same calls.
+Returns `{"revoked": "a1b2c3"}` on success; `404` when the token does not exist. The WebUI "Credentials" page and `hexchora token list|revoke` are the same calls.
 
 ### enroll auto-registration (POST /enroll, nginx entry /api/cp/enroll)
 
-First-report auto-registration: when an `agent` component enrolls (`POST /enroll`, Bearer = bootstrap token bound to that node identity) and the id is absent from the `agents` table in `state/kurrent.db`, the control plane **auto-creates the entry** (role_disk=True, role_cd=False, enabled=True, tags=`("auto", "storage")`; `("auto",)` only for legacy agents that report no capabilities — the **backend type is not written into tags**, it is resolved by `/boot-vars` querying `/capabilities` in real time) and persists the request’s `base_url` field (agent side `spec.agent.advertiseUrl`, control-plane-reachable address) into the registry. The data-plane address comes from the request’s `storager_ip` (agent side `spec.agent.storagerIp`), falling back to the `base_url` host; that data-plane address must be a bare IP literal without a zone id, IPv4-mapped IPv6, loopback, unspecified, link-local or multicast addresses, otherwise the request is rejected with 400 (no auto-registration, allowance released). The nickname is not written during bootstrap and is set by an administrator in the WebUI or via `PUT /agents/{agent_id}` after registration. The response carries two certificates (client / serving, issued by the nodes CA, subject = CN only) and **two trust anchors**: `ca_nodes_crt` (validate peer components) and `ca_control_crt` (validate control-plane clients). Rules:
+First-report auto-registration: when an `agent` component enrolls (`POST /enroll`, Bearer = bootstrap token bound to that node identity) and the id is absent from the `agents` table in `state/hexchora.db`, the control plane **auto-creates the entry** (role_disk=True, role_cd=False, enabled=True, tags=`("auto", "storage")`; `("auto",)` only for legacy agents that report no capabilities — the **backend type is not written into tags**, it is resolved by `/boot-vars` querying `/capabilities` in real time) and persists the request’s `base_url` field (agent side `spec.agent.advertiseUrl`, control-plane-reachable address) into the registry. The data-plane address comes from the request’s `storager_ip` (agent side `spec.agent.storagerIp`), falling back to the `base_url` host; that data-plane address must be a bare IP literal without a zone id, IPv4-mapped IPv6, loopback, unspecified, link-local or multicast addresses, otherwise the request is rejected with 400 (no auto-registration, allowance released). The nickname is not written during bootstrap and is set by an administrator in the WebUI or via `PUT /agents/{agent_id}` after registration. The response carries two certificates (client / serving, issued by the nodes CA, subject = CN only) and **two trust anchors**: `ca_nodes_crt` (validate peer components) and `ca_control_crt` (validate control-plane clients). Rules:
 
 - Token validation: format / registry entry / component match / binding match (`agent_id` equals the ledger entry) / not expired; on success an allowance is **reserved atomically** and released if certificate issuance fails; single-use by default (`max_uses` can raise it)
 - `/enroll/renew` uses the component’s existing client cert (nginx forces mTLS on that path; the issuer must be the nodes CA → class=component; human certs get `403`), and re-signs only when CN == `<prefix>-<agent_id>`
@@ -136,17 +136,17 @@ First-report auto-registration: when an `agent` component enrolls (`POST /enroll
 
 ### One-command join (node side)
 
-Declarative workflow (declaration-driven config, CLI as tooling): the control plane issues the token and prints a **join command carrying the control-plane URL, node id and data-plane address** (the CLI takes the data-plane address with `--storager-ip` and uses the `DATA_PLANE_IP` placeholder when omitted; the WebUI collects it in the issue form); pasting it on the storage node yields the address and identity — the node declaration `storager/kurrent.yaml` is auto-generated from defaults when missing (the address synced into `spec.controlPlane.url`) or read in and merged when present, and the identity is written to `storager/state/agent.id` under the node state root (the first run must provide `--agent-id`; reruns must match the state file), then the agent is converged-started (idempotent, re-runnable; use `--dir` to point at the repository root or the `storager` directory from outside, and `--cp-ca` to supply the controller trust anchor on split hosts):
+Declarative workflow (declaration-driven config, CLI as tooling): the control plane issues the token and prints a **join command carrying the control-plane URL, node id and data-plane address** (the CLI takes the data-plane address with `--storager-ip` and uses the `DATA_PLANE_IP` placeholder when omitted; the WebUI collects it in the issue form); pasting it on the storage node yields the address and identity — the node declaration `storager/hexchora.yaml` is auto-generated from defaults when missing (the address synced into `spec.controlPlane.url`) or read in and merged when present, and the identity is written to `storager/state/agent.id` under the node state root (the first run must provide `--agent-id`; reruns must match the state file), then the agent is converged-started (idempotent, re-runnable; use `--dir` to point at the repository root or the `storager` directory from outside, and `--cp-ca` to supply the controller trust anchor on split hosts):
 
 ```bash
 # Control plane (issue a node-bound bootstrap token; --cp-url = control-plane HTTPS entry reachable
 # from the storage node, derived from --server otherwise; omitting --agent-id makes the control plane
 # allocate a new 12-lowercase-hex identity; an explicit id binds an existing identity for recovery;
 # --storager-ip = storage-node data-plane address written into the join command):
-kurrent token create --cp-url https://<cp-host> --storager-ip <data-plane-ip>
+hexchora token create --cp-url https://<cp-host> --storager-ip <data-plane-ip>
 
-# Storage node (paste the join command printed above; the node id and data-plane address are already included; business keys can be pre-declared via kurrent config print node-defaults):
-kurrent join https://<cp-host> --token a1b2c3.0123456789abcdef --agent-id <agent_id-from-response> --storager-ip <data-plane-ip>
+# Storage node (paste the join command printed above; the node id and data-plane address are already included; business keys can be pre-declared via hexchora config print node-defaults):
+hexchora join https://<cp-host> --token a1b2c3.0123456789abcdef --agent-id <agent_id-from-response> --storager-ip <data-plane-ip>
 ```
 
 Bracket IPv6 literals in URLs (for example `https://[fd00:80::2]` or `--cp-url https://[fd00:80::2]`); `--storager-ip` stays bare.
@@ -172,7 +172,7 @@ cert. The entry `/api/cp/enroll/crl` forces mTLS and admits only `class=componen
 - `ca_nodes_crt` / `ca_control_crt` are the per-root trust bundles; components refresh them on every poll, so CA rotation needs no re-enrollment
 - `next_update` is the earliest `nextUpdate` among the bundled CRLs
 - Control-plane outbound (agent_client) and agent → nvmet-host outbound also load the nodes CRL and check freshness on every connection; a missing or stale (`nextUpdate` passed) CRL **refuses the connection** (fail-closed, not a degraded allow)
-- Components refresh every 60 seconds by default (`KURRENT_COMPONENT_CRL_REFRESH_SECONDS`; `<=0` disables); a failed fetch keeps the previous snapshot, which is refused once stale
+- Components refresh every 60 seconds by default (`HEXCHORA_COMPONENT_CRL_REFRESH_SECONDS`; `<=0` disables); a failed fetch keeps the previous snapshot, which is refused once stale
 - Revocation takes effect at the component's next refresh after the control plane writes the CRL (≤60 s by default), with no component restart
 
 Public read-only copy (startup self-check): `GET /crl/nodes.crl` is served directly by
@@ -183,7 +183,7 @@ when the serial of the local `client.crt` / `serving.crt` appears in this table,
 component re-bootstraps. Components accept the CRL only after verifying its signature,
 issuer and `nextUpdate` against the local `ca-nodes.crt`; a failed fetch or validation
 does not change the existing chain checks (the self-check is additive). Set
-`KURRENT_PKI_SELF_CHECK=0` to disable the startup self-check.
+`HEXCHORA_PKI_SELF_CHECK=0` to disable the startup self-check.
 
 ## Management sessions and certificate revocation
 
@@ -191,7 +191,7 @@ does not change the existing chain checks (the self-check is additive). Set
 
 `POST /session` exchanges the current credential (admin certificate / management token)
 for a session cookie; the cookie carries only `{jti, exp, epoch}`, and identity/groups
-come from the `sessions` table in `state/kurrent.db`. The default TTL is 12 hours with sliding renewal only in
+come from the `sessions` table in `state/hexchora.db`. The default TTL is 12 hours with sliding renewal only in
 the second half; cookie-authenticated writes require `Origin` to match `Host`.
 
 | Method | Path | Description |
@@ -200,17 +200,17 @@ the second half; cookie-authenticated writes require `Origin` to match `Host`.
 | `DELETE` | `/sessions/{session_id}` | Revoke one: delete the entry; next request gets `401`; missing → `404` |
 | `DELETE` | `/sessions` | Sign out all: clear the registry and bump `epoch`, invalidating every existing cookie |
 
-`session_id` is 64 hex characters; pass it to DELETE verbatim (`kurrent sessions list`
-prints the full value). Removing a user from the `users` table in `state/kurrent.db` makes that user's session
+`session_id` is 64 hex characters; pass it to DELETE verbatim (`hexchora sessions list`
+prints the full value). Removing a user from the `users` table in `state/hexchora.db` makes that user's session
 fail with `401` on its next request and cleans it up automatically.
 
 ### Certificate issuance, listing and revocation (users CA + CRL)
 
 `POST /pki/users/{cn}` signs a **CSR** for a user **already registered** in
-the `users` table in `state/kurrent.db` (admin only). The private key is generated locally by the requester and
+the `users` table in `state/hexchora.db` (admin only). The private key is generated locally by the requester and
 **never uploaded**; the control plane only signs.
 
-- The CN must exist in the `users` table in `state/kurrent.db` first (the certificate carries only the CN;
+- The CN must exist in the `users` table in `state/hexchora.db` first (the certificate carries only the CN;
   groups come from that file); unknown users get `400`
 - `csr` is required (PEM): its CN must equal the `cn` in the path, and it may not carry
   any subject attribute other than CN (self-reported O/OU are rejected); missing/invalid
@@ -219,14 +219,14 @@ the `users` table in `state/kurrent.db` (admin only). The private key is generat
 - The response contains only `certificate` (PEM), never the private key; the certificate
   file stays at `state/pki/users/<cn>/issued/<serial>.crt` for audit; issuance emits a
   `user_cert_issued` alarm event
-- Exception: the bootstrap admin certificate created by `kurrent init` is still generated
+- Exception: the bootstrap admin certificate created by `hexchora init` is still generated
   locally by the control plane (local convenience path)
 
 ```bash
 # Requester (local): generate key + CSR, keep the key at 0600 and never upload it
-kurrent cert keygen alice --out ./alice
+hexchora cert keygen alice --out ./alice
 # Admin: read the CSR file and submit it
-kurrent cert issue alice --csr ./alice/alice.csr --out ./alice --days 365
+hexchora cert issue alice --csr ./alice/alice.csr --out ./alice --days 365
 ```
 
 The request body is `{"csr": "<PEM>", "days": 365}`; the response carries certificate
@@ -250,9 +250,9 @@ metadata plus `certificate` (PEM).
 ]
 ```
 
-`groups` comes from the `users` table in `state/kurrent.db` (the certificate carries only the CN; a user removed
+`groups` comes from the `users` table in `state/hexchora.db` (the certificate carries only the CN; a user removed
 from the directory returns an empty array) and is provided for the management UI; actual
-authorization still re-reads the `users` table in `state/kurrent.db` on every request.
+authorization still re-reads the `users` table in `state/hexchora.db` on every request.
 
 `DELETE /pki/users/{cn}?reason=key_compromise` revokes a CN's certificates; add
 `&serial=<hex>` to revoke exactly one (a user may hold an old and a new certificate):
@@ -272,11 +272,11 @@ authorization still re-reads the `users` table in `state/kurrent.db` on every re
 - Emits a `crl_updated` alarm
 
 The control plane re-signs the CRL and asks nginx to reload every 12 hours
-(`CRL_REFRESH_HOURS`; `KURRENT_CP_CRL_REFRESH_INTERVAL` overrides the interval in
+(`CRL_REFRESH_HOURS`; `HEXCHORA_CP_CRL_REFRESH_INTERVAL` overrides the interval in
 seconds, `<=0` disables it) so the 7-day `nextUpdate` cannot expire during long runs —
 an expired CRL makes nginx reject **every** client certificate. The controller never
 touches the container runtime: the reload request goes to the shared volume
-(`/run/kurrent/nginx.reload`), an in-container watcher runs `nginx -s reload` and writes
+(`/run/hexchora/nginx.reload`), an in-container watcher runs `nginx -s reload` and writes
 `nginx.ack`, and the controller waits for that acknowledgement (timeout ⇒ `500`).
 
 ```bash
@@ -288,9 +288,9 @@ curl -s -X DELETE "$BASE_URL/pki/users/alice?reason=key_compromise" \
 { "revoked": "alice", "serials": ["6f1c0d2e"], "sessions": 1, "reason": "key_compromise" }
 ```
 
-CLI equivalents are `kurrent cert keygen <cn> [--out DIR]`,
-`kurrent cert issue <cn> --csr FILE`, `kurrent cert list [-o json]` and
-`kurrent cert revoke <cn> [--serial HEX] [--reason ...]`; the WebUI "Credentials" page
+CLI equivalents are `hexchora cert keygen <cn> [--out DIR]`,
+`hexchora cert issue <cn> --csr FILE`, `hexchora cert list [-o json]` and
+`hexchora cert revoke <cn> [--serial HEX] [--reason ...]`; the WebUI "Credentials" page
 shows token scopes / last-used and the session registry.
 
 ### Component certificates (nodes domain, agent / nvmet-host)
@@ -332,9 +332,9 @@ revokes that node's component certificates:
 Recovery after revocation (no local certificate deletion):
 
 1. Issue a new node-bound bootstrap token (WebUI "Certificates" → "Storage nodes" →
-   "Recover", or `kurrent token create --agent-id <id>`); revocation deleted the old
+   "Recover", or `hexchora token create --agent-id <id>`); revocation deleted the old
    tokens, so they cannot be reused
-2. Run `kurrent join <cp-url> --token <token> --agent-id <id> --storager-ip <data-plane-ip>` on the node (omit `--storager-ip` when the node declaration already has `storagerIp`)
+2. Run `hexchora join <cp-url> --token <token> --agent-id <id> --storager-ip <data-plane-ip>` on the node (omit `--storager-ip` when the node declaration already has `storagerIp`)
 3. At startup the agent checks the local client / serving serials; a CRL hit makes it
    re-enroll with the new token and overwrite the local certificates (no manual deletion).
    join waits for the agent to write the derived nvmet-host credential, then restarts
@@ -349,8 +349,8 @@ curl -s -X DELETE "$BASE_URL/pki/components/node-a?reason=key_compromise" \
 { "revoked": "node-a", "serials": ["3f9c1b7e", "7a2d4c11"], "kinds": ["client", "serving"], "reason": "key_compromise" }
 ```
 
-CLI equivalents are `kurrent cert components [-o json]` and
-`kurrent cert revoke-component <agent_id> [--serial HEX] [--reason ...]`.
+CLI equivalents are `hexchora cert components [-o json]` and
+`hexchora cert revoke-component <agent_id> [--serial HEX] [--reason ...]`.
 
 ### control-domain certificates (control-plane clients)
 
@@ -428,7 +428,7 @@ curl -s -X POST "$BASE_URL/pki/authorities/nodes/rotate" \
     "since": "2026-12-07T04:00:00+00:00",
     "fingerprint": "1cd69954c240dc69e7f0b6a1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f",
     "algorithm": "rsa-3072",
-    "subject": "OU=ca-root-1ee4f8ca904f3609bf7f047962d6d468e1a1be36,CN=kurrent-ca-nodes",
+    "subject": "OU=ca-root-1ee4f8ca904f3609bf7f047962d6d468e1a1be36,CN=hexchora-ca-nodes",
     "not_before": "2026-12-07T03:55:00+00:00",
     "not_after": "2036-12-04T04:00:00+00:00"
   },
@@ -440,7 +440,7 @@ curl -s -X POST "$BASE_URL/pki/authorities/nodes/rotate" \
       "since": "2026-12-07T04:00:00+00:00",
       "fingerprint": "2ec918325389fae1c0d1e2f3a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7",
       "algorithm": "rsa-3072",
-      "subject": "OU=ca-root-1ee4f8ca904f3609bf7f047962d6d468e1a1be36,CN=kurrent-ca-nodes",
+      "subject": "OU=ca-root-1ee4f8ca904f3609bf7f047962d6d468e1a1be36,CN=hexchora-ca-nodes",
       "not_before": "2026-11-01T08:00:00+00:00",
       "not_after": "2036-10-29T08:00:00+00:00"
     }

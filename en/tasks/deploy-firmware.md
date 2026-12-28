@@ -16,8 +16,8 @@ Signed artifacts are delivered to devices over the TFTP first hop (the default p
    ```bash
    sudo install -m 0644 tftp/secureboot/snponly-sb.efi tftp/snponly.efi
    sudo install -m 0644 tftp/secureboot/ipxe-sb.efi tftp/ipxe.efi
-   eval "$(kurrent deployment show -o env)"
-   docker compose restart kurrent-dnsmasq
+   eval "$(hexchora deployment show -o env)"
+   docker compose restart hexchora-dnsmasq
    ```
 
    `tftp/snponly.efi` and `tftp/ipxe.efi` are dnsmasq file-level mounts; after replacing them the container must be restarted or it keeps the old inode. dnsmasq fails to start if either is missing.
@@ -48,8 +48,8 @@ The `direct-uefi` artifacts embed the same static script as PXE, so they perform
 If the board only recognizes the fixed ESP, place the file at the same path on the built-in disk. GRUB chain loading:
 
 ```text
-menuentry "Kurrent firmware" {
-    chainloader /boot/efi/EFI/kurrent/snponly-sb.efi
+menuentry "Hexchora firmware" {
+    chainloader /boot/efi/EFI/hexchora/snponly-sb.efi
 }
 ```
 

@@ -10,7 +10,7 @@ title: "Agent 与存储"
 
 ### 说明
 
-列出 `state/kurrent.db 的 agents 表` 里配置的 Agent。默认会实时访问 Agent 的 `/healthz` 和 `/capabilities`。
+列出 `state/hexchora.db 的 agents 表` 里配置的 Agent。默认会实时访问 Agent 的 `/healthz` 和 `/capabilities`。
 
 `health` 三态：
 
@@ -71,7 +71,7 @@ curl -s "$BASE_URL/agents?live=false" \
         "tsas": "tls1.3",
         "ready": true
       },
-      "base_nqn": "nqn.2026-07.com.kurrent",
+      "base_nqn": "nqn.2026-12.com.hexchora",
       "fs_type": "btrfs",
       "clone": "reflink (FICLONE; xfs requires the reflink feature enabled) -> shutil.copy fallback",
       "empty_disk": "truncate (sparse)"
@@ -86,7 +86,7 @@ curl -s "$BASE_URL/agents?live=false" \
 
 ### 说明
 
-注册新 Agent：写入 `state/kurrent.db 的 agents 表`，注册后立即生效（建盘/挂载调度即会纳入该 Agent）。同一 `id` 重复注册返回 `409`。
+注册新 Agent：写入 `state/hexchora.db 的 agents 表`，注册后立即生效（建盘/挂载调度即会纳入该 Agent）。同一 `id` 重复注册返回 `409`。
 
 **推荐流程**：先在 WebUI（或 `POST /agents/probe`，见本节）填写 API 地址并探测，自动获取角色 / 标签 / 数据面地址等参数，确认后调用本接口完成注册；也可直接全参数提交。
 
@@ -182,7 +182,7 @@ curl -s -X POST "$BASE_URL/agents/probe" \
   "enabled": true,
   "backend": "nvmet",
   "fs_type": "btrfs",
-  "base_nqn": "nqn.2026-07.com.kurrent",
+  "base_nqn": "nqn.2026-12.com.hexchora",
   "clone": "reflink (FICLONE; xfs requires the reflink feature enabled) -> shutil.copy fallback",
   "empty_disk": "truncate (sparse)",
   "persistent": "host-native configfs (nvmet-host service)"
@@ -202,7 +202,7 @@ curl -s -X POST "$BASE_URL/agents/probe" \
 
 ### 说明
 
-更新已有 Agent：覆盖 `state/kurrent.db 的 agents 表` 中对应条目，保存后立即生效（建盘/挂载调度即用新配置）。`id` 不可改（走路径参数）。
+更新已有 Agent：覆盖 `state/hexchora.db 的 agents 表` 中对应条目，保存后立即生效（建盘/挂载调度即用新配置）。`id` 不可改（走路径参数）。
 
 适用场景：停用 / 启用节点（排空）、数据面地址迁移、备注与角色调整。
 
@@ -264,7 +264,7 @@ curl -s -X PUT "$BASE_URL/agents/c3d4e5f60123" \
 
 ### 说明
 
-母盘标签 = 控制面登记台账（`state/kurrent.db 的 masters 表`），os / os_version 为**备注性质**（便于人类理解，不做白名单校验）：
+母盘标签 = 控制面登记台账（`state/hexchora.db 的 masters 表`），os / os_version 为**备注性质**（便于人类理解，不做白名单校验）：
 
 - OS 不设合法集合：建盘 `os` 为自由字符串，同系统多版本靠盘级 `os_tag`（12 位 hex 随机标识，数据面唯一键）区分，母盘标签只负责把母盘名 ↔ 系统/版本关联起来
 - **登记不校验母盘存在性**（Agent 可离线，台账即权威）；`/masters` 聚合时对已登记条目附加 `os` / `os_version` 字段，未登记不附加
@@ -316,7 +316,7 @@ curl -s -X DELETE "$BASE_URL/agents/a1b2c3d4e5f6/masters/_tpl_ubuntu_2404.img/ta
 
 ### 说明
 
-删除 Agent 台账（`state/kurrent.db 的 agents 表` 条目）并清理该 agent 的母盘标签（`state/kurrent.db 的 masters 表` 中 masters 下对应条目）。**仅清控制面记录，不拦截、不触碰节点上的证书/盘文件**。
+删除 Agent 台账（`state/hexchora.db 的 agents 表` 条目）并清理该 agent 的母盘标签（`state/hexchora.db 的 masters 表` 中 masters 下对应条目）。**仅清控制面记录，不拦截、不触碰节点上的证书/盘文件**。
 
 语义：删除是**软删除**——节点仍在运行时，下次 renew 会在登记表缺失该身份时自动重新登记（地址取节点上报值），真正下线一台节点须在**节点侧**操作（停容器 / 撤声明）。
 
@@ -421,7 +421,7 @@ curl -s -X DELETE "$BASE_URL/agents/a1b2c3d4e5f6" \
     "hosts": [], "grants": [], "port_links": []
   },
   "sessions": [
-    {"subsystem": "nqn.2026-07.com.kurrent:data-01", "controller": "c1"}
+    {"subsystem": "nqn.2026-12.com.hexchora:data-01", "controller": "c1"}
   ]
 }
 ```
@@ -438,7 +438,7 @@ curl -s -X DELETE "$BASE_URL/agents/a1b2c3d4e5f6" \
   "status": "ok",
   "error": "",
   "steps": [],
-  "resource": {"kind": "subsystem", "id": "nqn.2026-07.com.kurrent:data-01", "state": "synced"}
+  "resource": {"kind": "subsystem", "id": "nqn.2026-12.com.hexchora:data-01", "state": "synced"}
 }
 ```
 
@@ -476,8 +476,8 @@ curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/volumes" \
 curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"nqn": "nqn.2026-07.com.kurrent:data-01"}'
-curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-07.com.kurrent:data-01/namespaces" \
+  -d '{"nqn": "nqn.2026-12.com.hexchora:data-01"}'
+curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-12.com.hexchora:data-01/namespaces" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"nsid": 1, "volume": "data-01.img"}'
@@ -489,9 +489,9 @@ curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/hosts" \
   -d "{\"hostnqn\": \"nqn.2026-07.com.example:client-01\", \"secret\": \"$(cat /secure/dhhc1.key)\"}"
 
 # 授权并绑定端口
-curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-07.com.kurrent:data-01/hosts/nqn.2026-07.com.example:client-01" \
+curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-12.com.hexchora:data-01/hosts/nqn.2026-07.com.example:client-01" \
   -H "Authorization: Bearer $TOKEN"
-curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/ports/3/subsystems/nqn.2026-07.com.kurrent:data-01" \
+curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/ports/3/subsystems/nqn.2026-12.com.hexchora:data-01" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -576,7 +576,7 @@ curl -s "$BASE_URL/masters" \
 | 字段 | 说明 |
 |---|---|
 | `agents` | 数组，每项对应一个启用磁盘角色的 Agent |
-| `agents[].agent` | Agent 编号（`state/kurrent.db 的 agents 表` 的 key） |
+| `agents[].agent` | Agent 编号（`state/hexchora.db 的 agents 表` 的 key） |
 | `agents[].storager_ip` | 数据面地址（与 `/boot-vars` 相同的回退规则） |
 | `agents[].masters` | 母盘数组，每项 `{name, size, mtime, gpt}`：文件名 / 字节大小 / 修改时间戳 / GPT 扇区布局（`4k` / `512` / `none`） |
 | `agents[].error` | 该节点查询失败时的错误详情（成功节点无此字段） |

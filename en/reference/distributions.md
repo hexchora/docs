@@ -15,7 +15,7 @@ The firmware repository keeps a master-image script template per distribution an
 | openSUSE Leap 16.0 | online installer (Agama) | Agama profile | dracut `95nvmeof` + `nvmeof-connect` | 6.12 |
 | Arch Linux (rolling, 2026.11.01 ISO) | arch ISO | archinstall | mkinitcpio hook `nvmeof` + `nvmeof-connect` | 7.3 |
 
-Acceptance covers the full chain: PXE cold boot → firmware-phase authentication → GRUB → kernel → initramfs consuming NBFT/NBCT → rootfs → login prompt. Reaching GRUB or the kernel alone does not constitute acceptance. Exact media versions, kernel point releases and acceptance dates are recorded in the firmware repository's [distribution matrix](https://github.com/dutyc/kurrent-firmware/blob/main/docs/en/distributions.md).
+Acceptance covers the full chain: PXE cold boot → firmware-phase authentication → GRUB → kernel → initramfs consuming NBFT/NBCT → rootfs → login prompt. Reaching GRUB or the kernel alone does not constitute acceptance. Exact media versions, kernel point releases and acceptance dates are recorded in the firmware repository's [distribution matrix](https://github.com/hexchora/hexchora-firmware/blob/main/docs/en/distributions.md).
 
 All eight distributions have completed full cold-boot acceptance against the real control plane: seven with Secure Boot + TPM, and Arch Linux without Secure Boot. IPv6 boot on the dual-stack deployment has been validated to a login prompt with TPM `proven` on the seven Secure Boot + TPM distributions; IPv6-only control-plane deployment without an IPv4 declaration and the eight-distribution IPv6-only matrix (seven with Secure Boot + TPM and Arch Linux without Secure Boot) have been validated. Real hardware remains unverified.
 
@@ -89,4 +89,4 @@ RHEL 9.x has not been tested. Its 5.14 kernel predates the upstream NVMe/TCP TLS
 - [System Disk Customization](../tasks/system-disk.md)
 - [Build Signed Firmware](../tasks/build-firmware.md)
 - [Firmware Contract](./firmware-contract.md)
-- Firmware distribution matrix: <https://github.com/dutyc/kurrent-firmware/blob/main/docs/en/distributions.md>
+- Firmware distribution matrix: <https://github.com/hexchora/hexchora-firmware/blob/main/docs/en/distributions.md>

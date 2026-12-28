@@ -3,9 +3,9 @@
 The CLI runs the same schema inside the component images and keeps no local field allowlist. Validation completes before anything is written, so a failure changes no files and starts no containers.
 
 ```bash
-sudo kurrent config validate              # Control-plane declaration
-sudo kurrent config validate --node       # Node declaration
-sudo kurrent config show                  # Effective declaration with defaults injected
+sudo hexchora config validate              # Control-plane declaration
+sudo hexchora config validate --node       # Node declaration
+sudo hexchora config show                  # Effective declaration with defaults injected
 ```
 
 ## Validation Rules
@@ -24,12 +24,12 @@ sudo kurrent config show                  # Effective declaration with defaults 
 ## Applying to the Control Plane
 
 ```bash
-sudo kurrent init --system
+sudo hexchora init --system
 ```
 
 1. build the validation image (internal step);
 2. validate the declaration with the runtime schema inside the image; when `spec.networking.ipv6` is present, the effective server certificate SAN and HTTP redirect allowlist automatically include `IP:<bootServerIp>` without writing it back to the declaration; the default SAN follows the declared families (IPv4 defaults to `IP:127.0.0.1,DNS:localhost`; IPv6 appends `bootServerIp`);
-3. apply the declaration to `control_plane/kurrent.yaml`, then to `/etc/kurrent/kurrent.yaml` for system deployments;
+3. apply the declaration to `control_plane/hexchora.yaml`, then to `/etc/hexchora/hexchora.yaml` for system deployments;
 4. start or recreate containers and restart the control plane;
 5. wait for `/healthz`; a failed startup derivation returns 503;
 6. confirm dnsmasq stays running.
@@ -39,7 +39,7 @@ On any failure: validation failures write nothing; startup failures restore the 
 ## Applying to a Storage Node
 
 ```bash
-sudo kurrent join <cp-url> [--token <token>] [--storager-ip <data-plane-ip>]
+sudo hexchora join <cp-url> [--token <token>] [--storager-ip <data-plane-ip>]
 ```
 
 1. read or generate the node declaration (the nvmet backend needs `--storager-ip <ip>` when generating it or when `spec.agent.storagerIp` is missing);

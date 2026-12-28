@@ -6,14 +6,14 @@ Besides client certificates, the management plane accepts Bearer tokens and cook
 | --- | --- | --- |
 | mTLS client certificate | 443 mutual TLS | User certificates default to 365 days, capped by declaration; the private key stays with the user |
 | Management token | `Authorization: Bearer` | Default 24 hours, capped by declaration; only a sha256 digest is stored |
-| Session | `__Host-kurrent_session` cookie | Default 12 hours; the cookie carries only `{jti, exp, epoch}`, identity comes from the server ledger |
+| Session | `__Host-hexchora_session` cookie | Default 12 hours; the cookie carries only `{jti, exp, epoch}`, identity comes from the server ledger |
 
 The authenticator chain tries certificate → token → session in order and stops at the first success. An invalid credential returns 401; there is no downgrade.
 
 ## Management Tokens
 
 ```bash
-kurrent token create --usage admin [--scope admin,readonly,enroll] [--ttl 24h]
+hexchora token create --usage admin [--scope admin,readonly,enroll] [--ttl 24h]
 ```
 
 - Scope is an upper bound: `enroll` can only issue bootstrap tokens, cannot issue admin tokens, and cannot read management APIs.

@@ -33,7 +33,7 @@ The control plane generates the boot-chain certificates idempotently at startup,
 
 The nginx 4443 server only reverse-proxies the boot endpoints (`/boot/phase`, `/devices/enroll-report`, `/boot-vars`, `/devices/report`, `/devices/challenge`), does not require a client certificate, and returns 404 for unknown paths; the management plane, the WebUI and `/api/cp/` are not served on that port.
 
-The host port is adjusted with `KURRENT_BOOT_HTTPS_PORT` and must match the firmware build's `BOOT_HTTPS_PORT`: the port is embedded in the signed image, and `/api/cp/boot-assets` checks this with `secureboot.port_matches`.
+The host port is adjusted with `HEXCHORA_BOOT_HTTPS_PORT` and must match the firmware build's `BOOT_HTTPS_PORT`: the port is embedded in the signed image, and `/api/cp/boot-assets` checks this with `secureboot.port_matches`.
 
 ## Effect of trust changes
 

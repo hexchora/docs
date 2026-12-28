@@ -8,7 +8,7 @@ The device ledger is the underlying entity for binding and boot authorization. T
 
 ## Device Pool (Device Inventory)
 
-The device inventory (the `devices` table in `state/kurrent.db`) is the bottom-layer entity of the three-layer entity model (device / Worker / system disk): auto-registration and manual import only enter the device pool and grant no boot authority; a device gains its identity only after binding to a Worker. The binding relationship is authoritative on the device side (`bound_worker_id`); the Worker side only projects it and does not store it.
+The device inventory (the `devices` table in `state/hexchora.db`) is the bottom-layer entity of the three-layer entity model (device / Worker / system disk): auto-registration and manual import only enter the device pool and grant no boot authority; a device gains its identity only after binding to a Worker. The binding relationship is authoritative on the device side (`bound_worker_id`); the Worker side only projects it and does not store it.
 
 **Binding semantics**: device ↔ Worker is strictly **one-to-one**. A device binds via `POST /devices/{mac}/bind`; `force=true` performs an atomic rebind (pre-check → new binding persisted → old binding cleared → rollback on failure) and fences the old Worker (credential revoked, existing connections dropped). Unbinding (`DELETE /devices/{mac}/bind`) returns the device to the pool; the Worker's system disks are kept. Deleting a Worker cascades an unbind (11). `POST /workers` with a `mac` also binds directly (7).
 
@@ -176,7 +176,7 @@ Behavior:
 - Unknown MAC + deployment enrollment window open + quota left + valid AK + complete fingerprints + `sb=1`: enters the pool (`state=pooled`, `identity` written and `tpm_fingerprint` pinned, `source=ipxe`, audited as `device.ak.register`)
 - Unknown MAC + window closed / quota used up / no valid AK / missing or invalid fingerprint / `sb!=1`: no pool entry and no ledger write (audited as `device.register rejected` with reason `window_closed` / `no_tpm` / `missing_tpm_fingerprint` / `invalid_tpm_fingerprint` / `sb_disabled`; enrollment only during the window and bounded by the admission quota, see [Boot chain](./boot.md))
 
-**Rate limit**: sliding window per source IP (`X-Real-IP`, overwritten by nginx), 120 requests/minute by default; over the limit returns `429` (with `Retry-After`) and emits a `boot_rate_limited` alarm. Override with `KURRENT_CP_RATE_LIMIT_REPORT`, `<=0` disables. This is scan suppression, not an identity boundary.
+**Rate limit**: sliding window per source IP (`X-Real-IP`, overwritten by nginx), 120 requests/minute by default; over the limit returns `429` (with `Retry-After`) and emits a `boot_rate_limited` alarm. Override with `HEXCHORA_CP_RATE_LIMIT_REPORT`, `<=0` disables. This is scan suppression, not an identity boundary.
 
 **curl** (simulating an iPXE report; the boot chain uses the **bare path** — no `/api/cp` prefix — and requires no authentication):
 

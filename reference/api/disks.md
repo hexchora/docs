@@ -19,7 +19,7 @@ title: "系统盘与凭据"
 3. 选择存储 Agent（`disk_agent` 指定；不传则交给放置策略：候选须启用且数据面就绪，`type=master` 时还要求该节点本地存在这块母盘——无可用候选返回 `503`，`detail.excluded` 逐节点说明原因）
 4. 拼接盘 NQN（`base-nqn:worker-id.os.<os_tag>`）与 backing filename（`worker-id.os.<os_tag>.img`）
 5. 调用 Agent 创建磁盘 target（母盘克隆或空白盘）
-6. 更新 `state/kurrent.db 的 workers 表` 中该 Worker 的 `disks` 台账（追加到数组），首次建盘时 `state` 由 `registered` 转为 `ready`；**该盘同时写入 `default_disk`**（Worker 只有这一块盘，无需再调 default-disk）
+6. 更新 `state/hexchora.db 的 workers 表` 中该 Worker 的 `disks` 台账（追加到数组），首次建盘时 `state` 由 `registered` 转为 `ready`；**该盘同时写入 `default_disk`**（Worker 只有这一块盘，无需再调 default-disk）
 7. **建盘即签发**：盘落在 nvmet 后端节点时，若该 Worker 尚无认证密钥，控制面就地生成 DHHC-1 密钥并推送（审计 `credential.issue`，见本节）——已有密钥不轮换（按 Worker 跟盘，多盘共用一把）
 
 端点位于 `/luns/` 命名空间下，为将来数据盘（`/luns/data`）预留。
@@ -84,8 +84,8 @@ curl -s -X POST "$BASE_URL/workers/0a1b2c3d4e5f/luns/disk" \
   "disks": [
     {
       "agent": "a1b2c3d4e5f6",
-      "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # NVMe-oF 数据面标识（权威；后缀带 os_tag）
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # 兼容字段（由 NQN 派生）
+      "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # NVMe-oF 数据面标识（权威；后缀带 os_tag）
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",  # 兼容字段（由 NQN 派生）
       "filename": "0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
       "backing": "/data/storager_img/0a1b2c3d4e5f.ubuntu.0d26b6f33a89.img",
       "os": "ubuntu",
@@ -117,8 +117,8 @@ curl -s -X POST "$BASE_URL/workers/0a1b2c3d4e5f/luns/disk" \
   "disks": [
     {
       "agent": "a1b2c3d4e5f6",
-      "nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
+      "nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e",
       "filename": "0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e.img",
       "backing": "/data/storager_img/0a1b2c3d4e5f.ubuntu.5f1c2a3b4d5e.img",
       "os": "ubuntu",
@@ -234,8 +234,8 @@ curl -s -X POST "$BASE_URL/workers/luns/disk/batch" \
 ```json
 {
   "succeeded": [
-    { "worker_id": "0a1b2c3d4e5f", "agent": "a1b2c3d4e5f6", "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89" },
-    { "worker_id": "2a3b4c5d6e7f", "agent": "e5f601234567", "iqn": "iqn.2026-07.com.kurrent:2a3b4c5d6e7f.ubuntu.a1b2c3d4e5f6" }
+    { "worker_id": "0a1b2c3d4e5f", "agent": "a1b2c3d4e5f6", "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89" },
+    { "worker_id": "2a3b4c5d6e7f", "agent": "e5f601234567", "iqn": "iqn.2026-12.com.hexchora:2a3b4c5d6e7f.ubuntu.a1b2c3d4e5f6" }
   ],
   "skipped": [
     { "worker_id": "1a2b3c4d5e6f", "reason": "already has a ubuntu 24.04 system disk" }
@@ -366,7 +366,7 @@ curl -s -X PUT "$BASE_URL/workers/0a1b2c3d4e5f/default-disk" \
 
 1. 校验 Worker 存在且已挂载该 `os_tag` 对应的盘（不存在时返回 `404`）
 2. 调用该盘所在 Agent 删除 target（nvmet 子系统）
-3. 从 `state/kurrent.db 的 workers 表` 的 `disks` 数组中移除该盘记录
+3. 从 `state/hexchora.db 的 workers 表` 的 `disks` 数组中移除该盘记录
 4. 联动清理：被删盘若为默认启动盘（`default_disk` 等于该盘 `os_tag`），一并清除 `default_disk` 与同名（同 os）的 `boot.menu_default`（防止 iPXE 启动到已删除的系统盘）；**若删后只剩一块盘，该盘成为默认启动盘**
 5. 删完最后一块盘时 `state` 由 `ready` 回退 `registered`（等待重新建盘）
 
@@ -487,7 +487,7 @@ NVMe-oF 连接认证密钥库（按 Worker 跟盘）：密钥按 `worker_id` 索
 
 系统盘资源组合使用盘 NQN 作为 subsystem NQN（盘标识权威 = NQN；NVMe Base Spec §7.9 要求 `nqn.` 前缀）。**Host NQN = worker 派生** `nqn.<…>:host.<worker_id>`，base 取盘 NQN 前缀 = 节点侧 `spec.agent.nqnBase`，由 `/boot-vars` 注入固件覆盖其内置默认值（固件默认按 SMBIOS UUID 派生，不覆盖必认证失败）。
 
-**推送对账**：每次推送的逐 Agent 结果记录在 `state/kurrent.db 的 credential_pushes 表`（键 = `worker_id/agent_id`；含所推密钥的审计哈希与单调 `generation`，不含明文）。控制面对账线程周期（默认 60s，`KURRENT_CP_CREDENTIAL_RECONCILE_INTERVAL` 秒，0 = 禁用）比对「期望 × 记录」：密钥哈希一致且**逐对应用已确认**才跳过，否则幂等重放——覆盖推送失败未重试、进程崩溃缝隙（台账已改未推送）与吊销未送达三类静默缺口。
+**推送对账**：每次推送的逐 Agent 结果记录在 `state/hexchora.db 的 credential_pushes 表`（键 = `worker_id/agent_id`；含所推密钥的审计哈希与单调 `generation`，不含明文）。控制面对账线程周期（默认 60s，`HEXCHORA_CP_CREDENTIAL_RECONCILE_INTERVAL` 秒，0 = 禁用）比对「期望 × 记录」：密钥哈希一致且**逐对应用已确认**才跳过，否则幂等重放——覆盖推送失败未重试、进程崩溃缝隙（台账已改未推送）与吊销未送达三类静默缺口。
 
 `ok` 以资源快照收敛成功且无失败步骤为准。仅 `set-tls-key` 步骤因目标端 TLS 端口未就绪失败时记 `degraded`——认证密钥已写、传输加密 PSK 未生效，仍不能引导；对账持续重推，端口就绪后自动转 `ok`。其余失败记 `failed`。
 
@@ -510,9 +510,9 @@ NVMe-oF 连接认证密钥库（按 Worker 跟盘）：密钥按 `worker_id` 索
 
 触发推送的操作：**建盘即签发**（nvmet 后端，见上）、设置/删除凭据、设备绑定/解绑/换绑（`PUT /workers/{worker_id}/mac`）、删盘（含批量）、删除 Worker。
 
-**定期轮换**：对账线程每个周期先检查 DHHC-1 密钥年龄（`rotated_at`，缺省回落到 `updated_at` / `created_at`），超过 `KURRENT_CP_CREDENTIAL_ROTATION_HOURS`（默认 24 小时，`<=0` 关闭）即轮换：生成新密钥 → 推送到该 Worker 的全部目标 Agent → **全部送达后**才在 `state/kurrent.db 的 credentials 表` 切换（`rotated_at` / `updated_at` 更新，审计 `credential.rotate`）。任一目标失败或降级（TLS 未生效）则把已送达目标回推旧密钥、台账不动，下个周期重试；没有 nvmet 目标的条目跳过。切换前 `/boot-vars` 投影的仍是旧密钥，宿主改新密钥的窗口只覆盖推送本身。
+**定期轮换**：对账线程每个周期先检查 DHHC-1 密钥年龄（`rotated_at`，缺省回落到 `updated_at` / `created_at`），超过 `HEXCHORA_CP_CREDENTIAL_ROTATION_HOURS`（默认 24 小时，`<=0` 关闭）即轮换：生成新密钥 → 推送到该 Worker 的全部目标 Agent → **全部送达后**才在 `state/hexchora.db 的 credentials 表` 切换（`rotated_at` / `updated_at` 更新，审计 `credential.rotate`）。任一目标失败或降级（TLS 未生效）则把已送达目标回推旧密钥、台账不动，下个周期重试；没有 nvmet 目标的条目跳过。切换前 `/boot-vars` 投影的仍是旧密钥，宿主改新密钥的窗口只覆盖推送本身。
 
-静态存储边界：密钥明文按链路必要范围落盘四处——控制面 `state/kurrent.db 的 credentials 表`、Agent 容器凭据缓存（含派生的 TLS PSK，均 0600）、存储节点 configfs（内核 hosts 矩阵 `dhchap_key`）、存储节点内核全局 `.nvme` keyring（TLS PSK，运行态）。静态保护责任归部署方（磁盘/宿主持久化加密、root 访问边界）。密钥经 mTLS 组件通道传输，不进入浏览器存储与服务端日志。数据面加密（NVMe/TCP TLS 1.3，固件段与内核段共用端口 `4421`）的投影见[引导链](./boot.md)。
+静态存储边界：密钥明文按链路必要范围落盘四处——控制面 `state/hexchora.db 的 credentials 表`、Agent 容器凭据缓存（含派生的 TLS PSK，均 0600）、存储节点 configfs（内核 hosts 矩阵 `dhchap_key`）、存储节点内核全局 `.nvme` keyring（TLS PSK，运行态）。静态保护责任归部署方（磁盘/宿主持久化加密、root 访问边界）。密钥经 mTLS 组件通道传输，不进入浏览器存储与服务端日志。数据面加密（NVMe/TCP TLS 1.3，固件段与内核段共用端口 `4421`）的投影见[引导链](./boot.md)。
 
 **凭据边界（谁下发、谁自持）**：无盘引导链下发的凭据只有两类——DHHC-1 认证密钥，与由它派生的 TLS-PSK；外加**非秘密**的一次性 nonce（`GET /devices/challenge`，防重放）。设备身份私钥**不下发**：TPM 内的 AK 私钥不可导出，控制面只记录 AK 公钥（`identity.ak_public`）与 PCR 基线。未签名调试固件对控制面 HTTPS 的 TOFU 指纹是首次连接自行固定，不是下发；签名固件的引导 HTTPS 只信任构建时嵌入的 boot CA。组件自举用的 bootstrap token 与 mTLS 证书走 `/enroll`（管理面），与本节引导链凭据不共用通道。
 
@@ -598,6 +598,6 @@ curl -s "$BASE_URL/workers/0a1b2c3d4e5f/credential" -H "Authorization: Bearer $T
 
 无条目时 `exists=false` 且无 `secret_hash`，`push` 投影仍返回（吊销送达状态可见）。
 
-CLI：`kurrent workers credential show|set|revoke <worker_id>`；WebUI：Worker 详情独立「NVMe-oF 凭据」页（该 Worker 有 NVMe-oF 盘时才出现）。
+CLI：`hexchora workers credential show|set|revoke <worker_id>`；WebUI：Worker 详情独立「NVMe-oF 凭据」页（该 Worker 有 NVMe-oF 盘时才出现）。
 
 ---

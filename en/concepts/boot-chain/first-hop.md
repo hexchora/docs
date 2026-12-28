@@ -22,7 +22,7 @@ The site certificate is provisioned once: on the first network boot the deployme
 
 The signed image embeds the static scripts, the boot CA and the boot HTTPS port, so scripts after the first hop cannot be replaced on their own. The controller address is absent from the image by default: at runtime firmware resolves it in order from an explicit `CONTROLLER_IP` override, DHCPv4 `next-server`, or the host in the DHCPv6 option 59 HTTPS URL. The option 59 port and path are ignored, and connections always use the embedded boot CA and boot port (default 4443). An IPv6 literal is bracketed in HTTPS URLs and must be covered by the certificate SAN. Default unsigned firmware obtains scripts through `/boot/ipxe` from DHCPv6 option 59.
 
-Signed firmware uses the embedded menu and scripts and accesses variables and device endpoints over the embedded boot HTTPS port (default 4443), trusting only that boot CA and never first-contact trust. Unsigned debugging scripts use nginx HTTPS (`KURRENT_HTTPS_PORT`, default 443) with a TOFU-pinned leaf certificate.
+Signed firmware uses the embedded menu and scripts and accesses variables and device endpoints over the embedded boot HTTPS port (default 4443), trusting only that boot CA and never first-contact trust. Unsigned debugging scripts use nginx HTTPS (`HEXCHORA_HTTPS_PORT`, default 443) with a TOFU-pinned leaf certificate.
 
 ## Verification Scope
 

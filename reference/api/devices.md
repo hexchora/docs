@@ -8,7 +8,7 @@ title: "设备池"
 
 ## 设备池（设备台账）
 
-设备台账（`state/kurrent.db 的 devices 表`）是三层实体模型（设备 / Worker / 系统盘）的底层实体。窗口期注册与手动导入只入设备池，不产生引导权限；设备绑定到 Worker 后才有身份。
+设备台账（`state/hexchora.db 的 devices 表`）是三层实体模型（设备 / Worker / 系统盘）的底层实体。窗口期注册与手动导入只入设备池，不产生引导权限；设备绑定到 Worker 后才有身份。
 
 绑定关系权威在设备侧（`bound_worker_id`），Worker 侧只投影不存储。
 
@@ -184,7 +184,7 @@ iPXE 设备信息上报入口（**不鉴权**，由 `boot.ipxe.cfg` 在请求 `/
 - 未知 MAC + 部署注册窗口开启 + 额度未用尽 + 有效 AK + 完整指纹 + `sb=1`：入池（`state=pooled`，`identity` 写入并固定 `tpm_fingerprint`，`source=ipxe`，审计 `device.ak.register`）
 - 未知 MAC + 窗口关闭 / 额度用尽 / 无有效 AK / 缺少或非法指纹 / `sb!=1`：不入池、不写台账（审计 `device.register rejected`，reason=`window_closed` / `no_tpm` / `missing_tpm_fingerprint` / `invalid_tpm_fingerprint` / `sb_disabled`；注册只在窗口期且受放行额度约束，见[引导链](./boot.md)）
 
-**限速**：按来源 IP（nginx 覆盖写入 `X-Real-IP`）滑动窗口限速，默认 120 次/分钟。超限返回 `429`（带 `Retry-After`）并写 `boot_rate_limited` 告警。阈值可用 `KURRENT_CP_RATE_LIMIT_REPORT` 覆盖，`<=0` 关闭。限速只是扫描抑制，不是身份边界。
+**限速**：按来源 IP（nginx 覆盖写入 `X-Real-IP`）滑动窗口限速，默认 120 次/分钟。超限返回 `429`（带 `Retry-After`）并写 `boot_rate_limited` 告警。阈值可用 `HEXCHORA_CP_RATE_LIMIT_REPORT` 覆盖，`<=0` 关闭。限速只是扫描抑制，不是身份边界。
 
 **curl**（模拟 iPXE 上报；引导链走**裸路径**，不经 `/api/cp` 前缀，且无鉴权）：
 

@@ -1,6 +1,6 @@
 # 构建签名固件
 
-固件在独立仓库 [kurrent-firmware](https://github.com/dutyc/kurrent-firmware) 中构建：拉取固定基线的上游 iPXE、按序应用补丁集、嵌入静态脚本与信任锚，产出 UEFI 产物。部署链路的首跳使用 `build-sb.sh` 的签名产物。
+固件在独立仓库 [hexchora-firmware](https://github.com/hexchora/hexchora-firmware) 中构建：拉取固定基线的上游 iPXE、按序应用补丁集、嵌入静态脚本与信任锚，产出 UEFI 产物。部署链路的首跳使用 `build-sb.sh` 的签名产物。
 
 ![固件流水线：从上游 iPXE 基线到设备网络引导](/diagrams/zh/firmware-pipeline.svg)
 
@@ -13,8 +13,8 @@
 ## 签名构建
 
 ```bash
-git clone https://github.com/dutyc/kurrent-firmware
-cd kurrent-firmware
+git clone https://github.com/hexchora/hexchora-firmware
+cd hexchora-firmware
 SB_KEY=/path/to/artifact-signing.key \
 SB_CERT=/path/to/artifact-signing.crt \
 BOOT_CA_CERT=<状态根>/control-plane/state/pki/ca/boot/ca.crt \
@@ -29,7 +29,7 @@ SB_KEK_KEY=/path/to/kek.key SB_KEK_CERT=/path/to/kek.crt \
 | `BOOT_CA_CERT` | 是 | 控制面 boot CA 证书，内嵌进镜像 |
 | `BOOT_HTTPS_PORT` | 否 | 引导 HTTPS 端口，默认 `4443`，内嵌进镜像，须与控制面一致 |
 | `CONTROLLER_IP` | 否 | 显式覆盖控制面地址，支持 IPv4 或 IPv6 裸字面量；省略时在运行时从 DHCPv4 `next-server` 或 DHCPv6 option 59 HTTPS URL 主机发现。IPv6 字面量在 HTTPS URL 中以方括号表示，证书 SAN 须覆盖该地址；固定覆盖写入 manifest 的 `controller_source=fixed` |
-| `KURRENT_SB_NO_CONSOLE_SHELL` | 否 | 设为 `1` 时同时构建两份无 shell 产物 `snponly-sb-noshell.efi` 与 `ipxe-sb-noshell.efi` |
+| `HEXCHORA_SB_NO_CONSOLE_SHELL` | 否 | 设为 `1` 时同时构建两份无 shell 产物 `snponly-sb-noshell.efi` 与 `ipxe-sb-noshell.efi` |
 | `SB_PK_KEY` / `SB_PK_CERT` / `SB_KEK_KEY` / `SB_KEK_CERT` | 成组 | 平台密钥注册的 PK / KEK 离线密钥与证书，四者同设或同缺；缺少时镜像不含注册数据，`sbenroll` 恒报 `failed` |
 | `SB_MS_UEFI_CA_CERT` | 否 | 写入 `db` 的 Microsoft UEFI CA 证书，默认 `build/certs/MicrosoftUEFI-CA-2011.pem` |
 | `SB_OWNER_GUID` | 否 | 平台密钥的 Owner GUID，默认 `a0baa8a3-041d-48a8-bc87-c36d121b5e3d` |
@@ -69,7 +69,7 @@ SB_KEK_KEY=/path/to/kek.key SB_KEK_CERT=/path/to/kek.crt \
 
 `build.sh --no-console-shell`（或 `NO_CONSOLE_SHELL=1`）额外产出七个 `-noshell` 产物并写入 `SHA256SUMS`：移除 `shell` 命令与 Ctrl-B 入口，网络或菜单失败时重启；产物名在扩展名前加 `-noshell`。查看 `nvmetcp` 日志用 `DEBUG=nvmetcp:3` 重建，认证模块日志用 `DEBUG=nvmetcp,nvmetcp_auth:3`。
 
-签名构建 `build-sb.sh` 一次同时产出 `dist/secureboot/snponly-sb.efi`（对应 `pxe-uefi/snponly.efi`，默认首跳）与 `dist/secureboot/ipxe-sb.efi`（对应全驱动首跳），并在 `pxe-uefi/`、`direct-uefi/` 下提供同款签名产物；设置 `KURRENT_SB_NO_CONSOLE_SHELL=1` 时另有 `snponly-sb-noshell.efi` 与 `ipxe-sb-noshell.efi`。主仓库的 `tftp/secureboot/` 与 TFTP 根使用顶层两份必需产物，交付方式见[交付签名固件](./deploy-firmware.md)。
+签名构建 `build-sb.sh` 一次同时产出 `dist/secureboot/snponly-sb.efi`（对应 `pxe-uefi/snponly.efi`，默认首跳）与 `dist/secureboot/ipxe-sb.efi`（对应全驱动首跳），并在 `pxe-uefi/`、`direct-uefi/` 下提供同款签名产物；设置 `HEXCHORA_SB_NO_CONSOLE_SHELL=1` 时另有 `snponly-sb-noshell.efi` 与 `ipxe-sb-noshell.efi`。主仓库的 `tftp/secureboot/` 与 TFTP 根使用顶层两份必需产物，交付方式见[交付签名固件](./deploy-firmware.md)。
 
 ## 校验
 

@@ -56,7 +56,7 @@ Boot-chain status (requires management authentication: `human` or `automation`).
 | `ipv6` | DHCPv6 boot configuration: `bootfile_urls[]` lists `{tags, url}` declarations parsed from `option6:bootfile-url` in `dnsmasq.conf` in configuration line order (`tags` is an empty array when the line carries no tag; `bootfile_urls` is empty when undeclared) |
 | `secureboot` | Optional Secure Boot artifacts: `present`, `status` (ok/incomplete/missing), `manifest_present`, `manifest_matches`, `noshell_matches`, `signer`, `signer_present`, `built_at`, `upstream_commit`, `tofu`, `boot_https_port`, `port_matches`, `boot_ca_present`, `boot_ca_sha256`, `boot_ca_matches`, `controller_source`, `controller`, `controller_url_host`, `controller_matches`, `declared_boot_ips`, `artifacts` and `noshell_artifacts`; each artifact entry has `file`, `path`, `present`, `sha256`, `size`, `sha256_matches`, `size_matches`, `matches` |
 
-`status=incomplete` means the firmware file exists but lacks any of `HTTPS` / `efi_nvs` / `akgen` / `akpub` / `quote` / `sbenroll` / `TOFU` — stock iPXE cannot complete TPM attestation or platform enrollment either. `status=empty` is a zero-byte file, `missing` means the file does not exist, and `rejected` means the path escapes the tftp root (the control plane refuses it and never reads it). `host_path` is the host path relative to the deployment root (`tftp/...`), used when adding a missing file. `menu.status=ok` requires at least one `menu` section and one non-`--gap` `item`. `secureboot.status=ok` requires a v2 manifest with both required `snponly` and `ipxe` artifacts; each required artifact present with matching SHA-256 and size; all optional `noshell_artifacts` matching when declared; a non-empty `signer`; a manifest `boot_https_port` equal to `KURRENT_BOOT_HTTPS_PORT`; a present boot CA whose fingerprint matches the manifest `boot_ca_sha256`; and a matching controller source (`controller_source=dynamic` requires `controller` and `controller_url_host` to be `null`; `controller_source=fixed` requires a normalized bare IP (rejecting loopback/unspecified/link-local/multicast and IPv4-mapped IPv6) and its URL host form, belonging to the declared boot address set: `ipv6.bootServerIp` plus effective server certificate IP SANs). A wrong port cannot be reached and a wrong anchor is refused by the firmware; without `tftp/secureboot/` artifacts `present=false` and the other checks are unaffected.
+`status=incomplete` means the firmware file exists but lacks any of `HTTPS` / `efi_nvs` / `akgen` / `akpub` / `quote` / `sbenroll` / `TOFU` — stock iPXE cannot complete TPM attestation or platform enrollment either. `status=empty` is a zero-byte file, `missing` means the file does not exist, and `rejected` means the path escapes the tftp root (the control plane refuses it and never reads it). `host_path` is the host path relative to the deployment root (`tftp/...`), used when adding a missing file. `menu.status=ok` requires at least one `menu` section and one non-`--gap` `item`. `secureboot.status=ok` requires a v2 manifest with both required `snponly` and `ipxe` artifacts; each required artifact present with matching SHA-256 and size; all optional `noshell_artifacts` matching when declared; a non-empty `signer`; a manifest `boot_https_port` equal to `HEXCHORA_BOOT_HTTPS_PORT`; a present boot CA whose fingerprint matches the manifest `boot_ca_sha256`; and a matching controller source (`controller_source=dynamic` requires `controller` and `controller_url_host` to be `null`; `controller_source=fixed` requires a normalized bare IP (rejecting loopback/unspecified/link-local/multicast and IPv4-mapped IPv6) and its URL host form, belonging to the declared boot address set: `ipv6.bootServerIp` plus effective server certificate IP SANs). A wrong port cannot be reached and a wrong anchor is refused by the firmware; without `tftp/secureboot/` artifacts `present=false` and the other checks are unaffected.
 
 ### curl
 
@@ -70,11 +70,11 @@ curl --cert client.crt --key client.key https://<host>/api/cp/boot-assets
 
 ### Description
 
-IPv6 first-hop boot script (**no authentication**). DHCPv6 option 59 (`option6:bootfile-url`) points the iPXE user class at this endpoint; the control plane renders an iPXE script from the declared `spec.networking.ipv6.bootServerIp` and the `KURRENT_HTTPS_PORT` environment variable (default 443), setting only `controller_ip` (bare IPv6), `https-port`, and `https-url`, then `chain`s `boot.ipxe.cfg` and `menu.ipxe` (`${menu-url}`) in order. It accepts no request parameters and the script contains no keys or credentials.
+IPv6 first-hop boot script (**no authentication**). DHCPv6 option 59 (`option6:bootfile-url`) points the iPXE user class at this endpoint; the control plane renders an iPXE script from the declared `spec.networking.ipv6.bootServerIp` and the `HEXCHORA_HTTPS_PORT` environment variable (default 443), setting only `controller_ip` (bare IPv6), `https-port`, and `https-url`, then `chain`s `boot.ipxe.cfg` and `menu.ipxe` (`${menu-url}`) in order. It accepts no request parameters and the script contains no keys or credentials.
 
 Returns `404` (`detail=ipv6 boot is not configured`) when `spec.networking.ipv6` (including `bootServerIp`) is not declared.
 
-**Rate limit**: scope `boot_ipxe`, sliding window per source IP (240 requests/minute by default; override with `KURRENT_CP_RATE_LIMIT_BOOT_IPXE`, `<=0` disables); over the limit returns `429` with `Retry-After` and emits a `boot_rate_limited` alarm.
+**Rate limit**: scope `boot_ipxe`, sliding window per source IP (240 requests/minute by default; override with `HEXCHORA_CP_RATE_LIMIT_BOOT_IPXE`, `<=0` disables); over the limit returns `429` with `Retry-After` and emits a `boot_rate_limited` alarm.
 
 ### Example Response (`text/plain`)
 
@@ -105,13 +105,13 @@ Attestation requests have two encodings: v1 uses the `quote` and `quote_sig` que
 
 > **Note**: This endpoint is **read-only** (a projection of boot variables, no write side effects). Registration-window enrollment (new MACs entering the device pool with a TPM AK) has been consolidated into `GET /devices/report` (see [Devices](./devices.md)), which `boot.ipxe.cfg` chains **before** `/boot-vars`.
 
-**Rate limit**: sliding window per source IP (240 requests/minute by default; override with `KURRENT_CP_RATE_LIMIT_BOOT_VARS`, `<=0` disables). Over the limit returns `429` with `Retry-After` and emits a `boot_rate_limited` alarm. Attestation verification is the most expensive work here; the limit only suppresses scanning and is not an identity boundary.
+**Rate limit**: sliding window per source IP (240 requests/minute by default; override with `HEXCHORA_CP_RATE_LIMIT_BOOT_VARS`, `<=0` disables). Over the limit returns `429` with `Retry-After` and emits a `boot_rate_limited` alarm. Attestation verification is the most expensive work here; the limit only suppresses scanning and is not an identity boundary.
 
 The Control Plane identifies the device and projects boot variables in the following order:
 
-1. `mac` → the `devices` table in `state/kurrent.db` (device inventory) → `bound_worker_id` → the `workers` table in `state/kurrent.db`
-2. `hostname` → the `workers` table in `state/kurrent.db` (matched by hostname; fallback when no MAC is supplied or the device is not in the inventory)
-3. the `agents` table in `state/kurrent.db` (data-plane address of the default boot disk’s Agent)
+1. `mac` → the `devices` table in `state/hexchora.db` (device inventory) → `bound_worker_id` → the `workers` table in `state/hexchora.db`
+2. `hostname` → the `workers` table in `state/hexchora.db` (matched by hostname; fallback when no MAC is supplied or the device is not in the inventory)
+3. the `agents` table in `state/hexchora.db` (data-plane address of the default boot disk’s Agent)
 
 Then returns the Worker's data-plane address, boot disk NQN, default menu item, and menu timeout.
 
@@ -129,13 +129,13 @@ The response of `/boot-vars` is a projection of the inventory:
 | `storager_ip` | The `storager_ip` of the Agent that hosts the default boot disk (same disk selection rule as above) — the bare IPv4/IPv6 data-plane address used by NVMe-oF boot. Not returned when there is no system disk. |
 | `data_plane_adrfam` | Data-plane address family: `ipv4` or `ipv6`, derived from the `storager_ip` family; for nvmet it must match the `adrfam` of the Agent-reported data-plane port; returned when the address is a literal IP |
 | `storager_uri_host` | URI host form: IPv4 verbatim, IPv6 as `[addr]`; used in `nvme://` URIs and never used as the bare address for NVMe connection targets; returned with `data_plane_adrfam` |
-| `nvmeof_secret` | The Worker’s NVMe-oF authentication key (DHHC-1, the `credentials` table in `state/kurrent.db` indexed by worker_id, see [System disks](./disks.md)). **Injected only when the Worker is bound, has a key entry, and TPM attestation passes**; not returned when there is no key / the Worker is unbound / the request is unverified / the request is denied. Consumed by the firmware as `nvme://...?secret=${nvmeof-secret}` (on nvmet backends a missing key withholds the whole `/boot-vars` payload and the menu refuses to boot) |
-| `nvmeof_tls_psk` | Pre-shared key for NVMe/TCP TLS: a **pure function of the authentication key** (`HMAC-SHA256(raw_key, b"kurrent-nvme-tls-psk-v1")` → 64 hex, see [System disks](./disks.md); no separate storage field — rotating or revoking the key rotates or revokes the PSK atomically). Returned **only when all four hold: the Worker is bound with a key, TPM attestation passes, the backend is nvmet, and the Agent reports a ready data-plane port**; otherwise the whole boot-variable payload is withheld (boot refused, audited) — encryption is the default and there is no plaintext fallback. The firmware uses it for its own handshake on that port and hands it to the initramfs via the NBCT table, which reconnects with `--tls` on the same port |
+| `nvmeof_secret` | The Worker’s NVMe-oF authentication key (DHHC-1, the `credentials` table in `state/hexchora.db` indexed by worker_id, see [System disks](./disks.md)). **Injected only when the Worker is bound, has a key entry, and TPM attestation passes**; not returned when there is no key / the Worker is unbound / the request is unverified / the request is denied. Consumed by the firmware as `nvme://...?secret=${nvmeof-secret}` (on nvmet backends a missing key withholds the whole `/boot-vars` payload and the menu refuses to boot) |
+| `nvmeof_tls_psk` | Pre-shared key for NVMe/TCP TLS: a **pure function of the authentication key** (`HMAC-SHA256(raw_key, b"hexchora-nvme-tls-psk-v1")` → 64 hex, see [System disks](./disks.md); no separate storage field — rotating or revoking the key rotates or revokes the PSK atomically). Returned **only when all four hold: the Worker is bound with a key, TPM attestation passes, the backend is nvmet, and the Agent reports a ready data-plane port**; otherwise the whole boot-variable payload is withheld (boot refused, audited) — encryption is the default and there is no plaintext fallback. The firmware uses it for its own handshake on that port and hands it to the initramfs via the NBCT table, which reconnects with `--tls` on the same port |
 | `nvmeof_tls_port` | Data-plane port (shared by the firmware and kernel boot segments; read live from the Agent’s `/capabilities.port.trsvcid` — capability is truth); returned under the same conditions as `nvmeof_tls_psk`. The menu appends `&tls_psk=${nvmeof-tls-psk}&tls_trsvcid=${nvmeof-tls-port}` to the sanboot URI |
-| `hostnqn` | The Worker’s initiator Host NQN (disk NQN prefix + `:host.<worker_id>`, in the same namespace as the disk NQN and matching the host entry registered in nvmet-host); **injected when the default disk carries an NQN**. Consumed by the firmware: nvmetcp defaults hostnqn to the project-domain `nqn.2026-07.com.kurrent:host.<uuid>` (falling back to `nqn.2026-07.com.kurrent:host.default` without a UUID); a mismatch against the registered `<base>:host.<worker_id>` fails strict-mode authentication, so it must be overridden with this field (firmware patch `0005` supports the `hostnqn` setting) |
+| `hostnqn` | The Worker’s initiator Host NQN (disk NQN prefix + `:host.<worker_id>`, in the same namespace as the disk NQN and matching the host entry registered in nvmet-host); **injected when the default disk carries an NQN**. Consumed by the firmware: nvmetcp defaults hostnqn to the project-domain `nqn.2026-12.com.hexchora:host.<uuid>` (falling back to `nqn.2026-12.com.hexchora:host.default` without a UUID); a mismatch against the registered `<base>:host.<worker_id>` fails strict-mode authentication, so it must be overridden with this field (firmware patch `0005` supports the `hostnqn` setting) |
 | `os` | The OS name of the Worker’s default boot disk (the disk for `default_disk`; if not set, the first disk; the disk record is authoritative) — the menu keeps a single generic OS item (`boot-os`), and this variable is display-only for the menu label; the data-plane path comes from `disk_nqn`. Not returned when the Worker has no system disk (reboot loop waits for disk creation). |
 | `os_version` | Version annotation of the default boot disk (disk record `os_version`; `''` = no version) — omitted when empty; the `os-label` assembly in menu.ipxe adapts (shows `os version` when present). Not returned when the Worker has no system disk. |
-| `menu_default` | Derived chain: `boot.menu_default` (explicit override, highest priority) > the `default_disk` field in the `workers` table in `state/kurrent.db` (the first disk is set as default automatically; use [setting the default disk](./disks.md) for multi-disk, os_tag references a specific disk) > `reboot` (loop reboot waiting when not configured). Setting `boot.menu_default` (`config` / `shell` / `reboot` / `exit`) overrides the default disk and selects that item; when unset it falls back to the `default_disk` `boot-os` (the only OS item); when neither is set it is `reboot` |
+| `menu_default` | Derived chain: `boot.menu_default` (explicit override, highest priority) > the `default_disk` field in the `workers` table in `state/hexchora.db` (the first disk is set as default automatically; use [setting the default disk](./disks.md) for multi-disk, os_tag references a specific disk) > `reboot` (loop reboot waiting when not configured). Setting `boot.menu_default` (`config` / `shell` / `reboot` / `exit`) overrides the default disk and selects that item; when unset it falls back to the `default_disk` `boot-os` (the only OS item); when neither is set it is `reboot` |
 | `menu_timeout` | When a default boot is configured: `boot.menu_timeout` > `spec.boot.menuTimeoutMs` (default 5000). When in `reboot` loop: always uses `spec.boot.autoBootTimeoutMs` (default 1). Units are milliseconds; `boot.menu_timeout=0` is an explicit valid value and is not overridden by the global default. |
 
 When nvmet data-plane projection fails, the whole boot-variable payload is withheld with an audited reason: `no_credential` (missing authentication key), `port_not_ready` (port not ready or incomplete port info), `invalid_storager_ip` (`storager_ip` is not an IPv4/IPv6 literal), or `data_plane_family_mismatch` (`storager_ip` family differs from the Agent-reported port `adrfam`). Literal IPs also include `data_plane_adrfam` / `storager_uri_host`.
@@ -143,8 +143,8 @@ When nvmet data-plane projection fails, the whole boot-variable payload is withh
 Worker lookup rules (**binding authority first**):
 
 ```text
-mac -> the devices table in kurrent.db (device inventory) -> bound_worker_id -> the workers table in kurrent.db
-mac missing or not found -> hostname -> the workers table in kurrent.db (matched by hostname)
+mac -> the devices table in hexchora.db (device inventory) -> bound_worker_id -> the workers table in hexchora.db
+mac missing or not found -> hostname -> the workers table in hexchora.db (matched by hostname)
 mac not found and hostname not found -> dnsmasq projection (legacy / no-inventory fallback)
 not identified and mac provided ->
   - device in pool (pooled) -> reboot loop (menu-default=reboot + short timeout), waiting for binding
@@ -172,7 +172,7 @@ boot.menu_default (explicit override, highest priority) -> default_disk (the fir
 
 When a new device boots without an identity, iPXE first `chain`s `/devices/report` (11 fingerprint fields + TPM AK, EK public-key fingerprint and Secure Boot state, see [Devices](./devices.md)) and then requests `/boot-vars`. **Enrollment only happens during the deployment enrollment window**: only when the window is open, the admission quota is not used up, the report carries a valid TPM AK (`ak_public` / `ak_name` / `ak_type`), `ek_public_fingerprint`, and it self-reports `sb=1` does an unknown MAC enter the device pool; after the window closes, reports from unknown MACs are neither pooled nor written to the ledger, leaving only a rejection audit record (there is no enrollment channel outside the window, and a permanent window cannot be configured at the code level). Devices without a TPM, without a fingerprint, or with Secure Boot off are not admitted. The first valid report pins `tpm_fingerprint`; later changes to the AK, EK public-key fingerprint or optional EK certificate fingerprint are rejected without overwriting the ledger.
 
-1. `GET /devices/report`: unknown MAC + window open + quota left + valid AK + complete fingerprint + `sb=1` → written to the `devices` table in `state/kurrent.db` (`state=pooled`, fingerprint stored, `identity` records the AK, EK fingerprints and pinned `tpm_fingerprint`, `source=ipxe`); otherwise audited as `device.register rejected` (`no_tpm` / `missing_tpm_fingerprint` / `invalid_tpm_fingerprint` / `sb_disabled` / `window_closed`)
+1. `GET /devices/report`: unknown MAC + window open + quota left + valid AK + complete fingerprint + `sb=1` → written to the `devices` table in `state/hexchora.db` (`state=pooled`, fingerprint stored, `identity` records the AK, EK fingerprints and pinned `tpm_fingerprint`, `source=ipxe`); otherwise audited as `device.register rejected` (`no_tpm` / `missing_tpm_fingerprint` / `invalid_tpm_fingerprint` / `sb_disabled` / `window_closed`)
 2. `GET /boot-vars`: MAC in the pool and unbound → returns `menu-default=reboot` + short timeout, rebooting in a loop until the admin binds it
 3. After the admin binds the device to a Worker (WebUI / API; single or batch binding (see [Device Pool](./devices.md))), the next boot follows the Worker configuration normally
 
@@ -228,15 +228,15 @@ Example success response:
 ```ipxe
 #!ipxe
 # boot vars for 0a1b2c3d4e5f
-set disk-nqn nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89
-set base-iqn iqn.2026-07.com.kurrent
+set disk-nqn nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89
+set base-iqn iqn.2026-12.com.hexchora
 set storager-ip 192.168.80.3
 set data-plane-adrfam ipv4
 set storager-uri-host 192.168.80.3
 set nvmeof-secret DHHC-1:01:<base64>   # only when NVMe-oF authentication is enabled (see "System Disks and Credentials")
 set nvmeof-tls-psk <64 hex>            # derived from the authentication key
 set nvmeof-tls-port 4421
-set hostnqn nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f
+set hostnqn nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f
 set os ubuntu
 set menu-default boot-os
 set menu-timeout 5000
@@ -269,15 +269,15 @@ Example success response:
 ```json
 {
   "worker_id": "0a1b2c3d4e5f",
-  "disk_nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
-  "base_iqn": "iqn.2026-07.com.kurrent",
+  "disk_nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+  "base_iqn": "iqn.2026-12.com.hexchora",
   "storager_ip": "192.168.80.3",
   "data_plane_adrfam": "ipv4",
   "storager_uri_host": "192.168.80.3",
   "nvmeof_secret": "DHHC-1:01:<base64>",
   "nvmeof_tls_psk": "<64 hex>",
   "nvmeof_tls_port": "4421",
-  "hostnqn": "nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f",
+  "hostnqn": "nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f",
   "os": "ubuntu",
   "menu_default": "boot-os",
   "menu_timeout": 5000
@@ -347,7 +347,7 @@ In `menu.ipxe`, the main boot entry assembles the NVMe-oF root-path (`set root-p
 
 ### Agent Data-Plane Address
 
-`/boot-vars` returns the **data-plane address** that Workers use to connect to storage (used by NVMe-oF boot), not the Agent’s HTTP API address. It is recommended to explicitly configure it in the `agents` table in `state/kurrent.db`:
+`/boot-vars` returns the **data-plane address** that Workers use to connect to storage (used by NVMe-oF boot), not the Agent’s HTTP API address. It is recommended to explicitly configure it in the `agents` table in `state/hexchora.db`:
 
 ```yaml
 agents:
@@ -436,7 +436,7 @@ curl -X DELETE "$BASE_URL/settings/enrollment-window" \
 
 #### GET/PUT /settings/enforcement
 
-Gets/toggles the TPM attestation enforcement switch (persisted to the `kv_settings` table in `state/kurrent.db`, survives restarts).
+Gets/toggles the TPM attestation enforcement switch (persisted to the `kv_settings` table in `state/hexchora.db`, survives restarts).
 
 **Request body (PUT)**:
 
@@ -471,7 +471,7 @@ set nonce 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
 **Errors**: `400` (invalid MAC); `404` (device missing / no registered AK); `429` (source IP above the per-minute threshold, carries `Retry-After`).
 
-**Rate limit**: like `/devices/report`, limited per source IP in a sliding window (120 requests/minute by default; override with `KURRENT_CP_RATE_LIMIT_CHALLENGE`, `<=0` disables). Exceeding it emits a `boot_rate_limited` alarm.
+**Rate limit**: like `/devices/report`, limited per source IP in a sliding window (120 requests/minute by default; override with `HEXCHORA_CP_RATE_LIMIT_CHALLENGE`, `<=0` disables). Exceeding it emits a `boot_rate_limited` alarm.
 
 **Challenge-attest chain (with `/boot-vars`, TPM attestation)**:
 
@@ -489,7 +489,7 @@ Precondition: the target must be in Setup Mode or have Secure Boot disabled. Mac
 
 #### GET /boot/phase
 
-**No authentication**; rate-limited per source IP (default 240/min, override with `KURRENT_CP_RATE_LIMIT_BOOT_PHASE`).
+**No authentication**; rate-limited per source IP (default 240/min, override with `HEXCHORA_CP_RATE_LIMIT_BOOT_PHASE`).
 
 | Window state | Response (`text/plain`) |
 |---|---|
@@ -498,7 +498,7 @@ Precondition: the target must be in Setup Mode or have Secure Boot disabled. Mac
 
 #### GET /devices/enroll-report
 
-**No authentication**; rate-limited per source IP (default 60/min, override with `KURRENT_CP_RATE_LIMIT_ENROLL_REPORT`).
+**No authentication**; rate-limited per source IP (default 60/min, override with `HEXCHORA_CP_RATE_LIMIT_ENROLL_REPORT`).
 
 | Parameter | Required | Description |
 |---|---|---|
@@ -506,7 +506,7 @@ Precondition: the target must be in Setup Mode or have Secure Boot disabled. Mac
 | `result` | Yes | `sbenroll` result: `ok` / `foreign` (another PK installed) / `failed` |
 
 - Every report writes an audit entry `platform.enroll` (`ok` → `ok`, otherwise `failed`, with the cause kept in `result`).
-- An `ok` is accepted only while the deployment enrollment window is open: the first report records the MAC as platform-enrolled (the `kv_settings` table in `state/kurrent.db`, returned in `platform_enrolled` by `GET /settings/enrollment-window`) and responds with `#!ipxe` + `reboot`; with the window closed it is rejected (audited as `platform.enroll rejected`, reason `window_closed`) with no ledger write and no reboot.
+- An `ok` is accepted only while the deployment enrollment window is open: the first report records the MAC as platform-enrolled (the `kv_settings` table in `state/hexchora.db`, returned in `platform_enrolled` by `GET /settings/enrollment-window`) and responds with `#!ipxe` + `reboot`; with the window closed it is rejected (audited as `platform.enroll rejected`, reason `window_closed`) with no ledger write and no reboot.
 - Repeated `ok` or non-`ok`: empty script; boot continues (no reboot loop on machines locked to vendor keys).
 - Being recorded grants nothing: admission still depends on the TPM AK, EK fingerprint, `sb=1`, and the deployment enrollment window.
 

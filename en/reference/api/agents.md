@@ -10,7 +10,7 @@ Storage nodes register as Agents. The endpoints below cover the Agent ledger, ma
 
 ### Description
 
-Lists Agents configured in the `agents` table in `state/kurrent.db`. By default, it also probes each Agent’s `/healthz` and `/capabilities` in real time.
+Lists Agents configured in the `agents` table in `state/hexchora.db`. By default, it also probes each Agent’s `/healthz` and `/capabilities` in real time.
 
 `health` has three states: `ok` (healthy); `degraded` (the agent is up but the data plane is not ready — for the nvmet backend this means the host service is unreachable or configfs is not ready; the reason is in `error`); `error` (agent unreachable or capability probing failed). With `live=false` no probing is done and `health` is absent.
 
@@ -65,7 +65,7 @@ curl -s "$BASE_URL/agents?live=false" \
         "tsas": "tls1.3",
         "ready": true
       },
-      "base_nqn": "nqn.2026-07.com.kurrent",
+      "base_nqn": "nqn.2026-12.com.hexchora",
       "fs_type": "btrfs",
       "clone": "reflink (FICLONE; xfs requires the reflink feature enabled) -> shutil.copy fallback",
       "empty_disk": "truncate (sparse)"
@@ -80,7 +80,7 @@ curl -s "$BASE_URL/agents?live=false" \
 
 ### Description
 
-Registers a new Agent: writes to the `agents` table in `state/kurrent.db` and takes effect immediately (the Agent will be included in disk creation / mount scheduling). Duplicate `id` registration returns `409`.
+Registers a new Agent: writes to the `agents` table in `state/hexchora.db` and takes effect immediately (the Agent will be included in disk creation / mount scheduling). Duplicate `id` registration returns `409`.
 
 **Recommended flow**: first fill in the API address in the WebUI (or use `POST /agents/probe`, see this section) and probe to automatically obtain role, tags, data-plane address, etc. After confirming, call this endpoint to complete registration. Direct full-parameter submission is also supported.
 
@@ -176,7 +176,7 @@ curl -s -X POST "$BASE_URL/agents/probe" \
   "enabled": true,
   "backend": "nvmet",
   "fs_type": "btrfs",
-  "base_nqn": "nqn.2026-07.com.kurrent",
+  "base_nqn": "nqn.2026-12.com.hexchora",
   "clone": "reflink (FICLONE; xfs requires the reflink feature enabled) -> shutil.copy fallback",
   "empty_disk": "truncate (sparse)",
   "persistent": "host-native configfs (nvmet-host service)"
@@ -196,7 +196,7 @@ curl -s -X POST "$BASE_URL/agents/probe" \
 
 ### Description
 
-Updates an existing Agent: overwrites the corresponding entry in the `agents` table in `state/kurrent.db` and takes effect immediately (disk creation / mount scheduling uses the new configuration). The `id` cannot be changed (taken from the path parameter).
+Updates an existing Agent: overwrites the corresponding entry in the `agents` table in `state/hexchora.db` and takes effect immediately (disk creation / mount scheduling uses the new configuration). The `id` cannot be changed (taken from the path parameter).
 
 Use cases: disable/enable a node (drain), data-plane address migration, remark and role adjustments. `base_url` is maintained by an administrator (auto-registered nodes included): it is the target for credential delivery and serving-certificate verification, and the control plane switches to the new address immediately after `PUT`; the serving certificate SAN is re-signed from the registered value at the node's next enroll/renew. The address reported by the node on enroll/renew is **not written back to the registry**; a mismatch with the registered host only records an `agent.address.drift` audit entry (see [Identity and PKI](./identity.md)).
 
@@ -257,7 +257,7 @@ curl -s -X PUT "$BASE_URL/agents/c3d4e5f60123" \
 
 ### Overview
 
-Master tags are control-plane annotations (the `masters` table in `state/kurrent.db`) — `os` / `os_version` are **annotation-only** (for human understanding, no whitelist validation):
+Master tags are control-plane annotations (the `masters` table in `state/hexchora.db`) — `os` / `os_version` are **annotation-only** (for human understanding, no whitelist validation):
 
 - There is no valid OS set: disk creation `os` is a free string, and multiple versions of the same OS are distinguished by the disk-level `os_tag` (a 12-hex random identifier, the data-plane unique key). Master tags only associate a master name with an OS/version.
 - **Tagging does not verify that the master exists** (an Agent may be offline; the ledger is authoritative); `/masters` attaches `os` / `os_version` to tagged entries only.
@@ -309,7 +309,7 @@ Returns `{ "agent": ..., "name": ..., "removed": true|false }` (`removed=false` 
 
 ### Description
 
-Removes the Agent’s registry entry (the `agents` table in `state/kurrent.db`) and cleans up its master tags (the `masters` table in `state/kurrent.db`). **Control-plane records only — nothing is blocked and no certificates/running LUNs on the node are touched**.
+Removes the Agent’s registry entry (the `agents` table in `state/hexchora.db`) and cleans up its master tags (the `masters` table in `state/hexchora.db`). **Control-plane records only — nothing is blocked and no certificates/running LUNs on the node are touched**.
 
 Semantics: the deletion is **soft** — while the node keeps running, the next renewal re-registers a missing identity (the address comes from the value the node reports); to truly decommission a node, act on the **node side** (stop the containers / remove the declaration). Side effect: after the registry entry is removed, disks still hosted on that node cannot have their boot addresses projected until the node re-registers (the registry is the knowledge); the response reports this via `disks_hosted` / `affected_workers` (informational only, not blocking).
 
@@ -412,7 +412,7 @@ Reads node capabilities, synchronization state, desired and actual resources, an
     "hosts": [], "grants": [], "port_links": []
   },
   "sessions": [
-    {"subsystem": "nqn.2026-07.com.kurrent:data-01", "controller": "c1"}
+    {"subsystem": "nqn.2026-12.com.hexchora:data-01", "controller": "c1"}
   ]
 }
 ```
@@ -429,7 +429,7 @@ Successful writes return a common envelope:
   "status": "ok",
   "error": "",
   "steps": [],
-  "resource": {"kind": "subsystem", "id": "nqn.2026-07.com.kurrent:data-01", "state": "synced"}
+  "resource": {"kind": "subsystem", "id": "nqn.2026-12.com.hexchora:data-01", "state": "synced"}
 }
 ```
 
@@ -467,8 +467,8 @@ curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/volumes" \
 curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"nqn": "nqn.2026-07.com.kurrent:data-01"}'
-curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-07.com.kurrent:data-01/namespaces" \
+  -d '{"nqn": "nqn.2026-12.com.hexchora:data-01"}'
+curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-12.com.hexchora:data-01/namespaces" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"nsid": 1, "volume": "data-01.img"}'
@@ -480,9 +480,9 @@ curl -s -X POST "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/hosts" \
   -d "{\"hostnqn\": \"nqn.2026-07.com.example:client-01\", \"secret\": \"$(cat /secure/dhhc1.key)\"}"
 
 # Grant access and attach the port
-curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-07.com.kurrent:data-01/hosts/nqn.2026-07.com.example:client-01" \
+curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/subsystems/nqn.2026-12.com.hexchora:data-01/hosts/nqn.2026-07.com.example:client-01" \
   -H "Authorization: Bearer $TOKEN"
-curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/ports/3/subsystems/nqn.2026-07.com.kurrent:data-01" \
+curl -s -X PUT "$BASE_URL/agents/a1b2c3d4e5f6/nvmeof/ports/3/subsystems/nqn.2026-12.com.hexchora:data-01" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -567,7 +567,7 @@ curl -s "$BASE_URL/masters" \
 | Field | Description |
 |---|---|
 | `agents` | Array, one entry per Agent with the disk role enabled. |
-| `agents[].agent` | Agent identifier (key in the `agents` table in `state/kurrent.db`). |
+| `agents[].agent` | Agent identifier (key in the `agents` table in `state/hexchora.db`). |
 | `agents[].storager_ip` | Data-plane address (same fallback rule as `/boot-vars`). |
 | `agents[].masters` | Array of masters, each `{name, size, mtime, gpt}`: filename / size in bytes / modification timestamp / GPT sector layout (`4k` / `512` / `none`). |
 | `agents[].error` | Error details if querying this node failed (absent for successful nodes). |

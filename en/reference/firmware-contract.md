@@ -80,7 +80,7 @@ isset ${menu-url} && chain --replace --autofree ${menu-url} ||
 ```
 
 - `controller_ip` is a bare address. The endpoint returns 404 when `spec.networking.ipv6` is not declared.
-- `https-port` is the configured control-plane HTTPS port (`KURRENT_HTTPS_PORT`, default 443); `https-url` is the absolute URL of that entry.
+- `https-port` is the configured control-plane HTTPS port (`HEXCHORA_HTTPS_PORT`, default 443); `https-url` is the absolute URL of that entry.
 - `boot.ipxe.cfg` derives defaults only when a variable is unset: IPv4 uses DHCP `next-server` and the default port 443; preset `controller_ip`, `https-port` and `https-url` are reused verbatim. `menu-url` is assembled from `https-url`, and `storager-ip` defaults to the bare `controller_ip`.
 - `boot.ipxe` defaults `https-port` to 443 only when unset and chains the IPv4 config path only when `next-server` exists; loading it over HTTPS does not break when `next-server` is absent.
 - Device identity uses the NIC setting `${netX/mac}` (snapshotted as `q-mac` / `q-net-mac`), not the DHCPv4-only `${mac}`. On IPv6-only boots the hostname may be empty; `/boot-vars` resolves the device through the MAC ledger and uses the hostname only as a fallback for legacy records.

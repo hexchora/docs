@@ -21,8 +21,8 @@ nvmet 后端建盘时，控制面检查该 Worker 是否已有认证密钥；没
 ## 轮换与吊销
 
 ```bash
-kurrent workers credential set 0a1b2c3d4e5f --generate
-kurrent workers credential revoke 0a1b2c3d4e5f
+hexchora workers credential set 0a1b2c3d4e5f --generate
+hexchora workers credential revoke 0a1b2c3d4e5f
 ```
 
 - 轮换由控制面生成并设置新密钥（需 API 可达），不打印明文；成功后旧密钥与旧 PSK 同时失效。
@@ -35,7 +35,7 @@ kurrent workers credential revoke 0a1b2c3d4e5f
 TLS 预共享密钥由认证密钥派生，不单独存储：
 
 ```text
-PSK = HMAC-SHA256(raw_dhhc1_key, "kurrent-nvme-tls-psk-v1")
+PSK = HMAC-SHA256(raw_dhhc1_key, "hexchora-nvme-tls-psk-v1")
 ```
 
 PSK 由认证密钥派生，不独立存储。轮换或吊销认证密钥因此会原子地轮换或吊销 PSK，两把密钥始终同步。存储节点侧由 nvmet-host 注入内核全局 `.nvme` keyring；设备侧随 `/boot-vars` 下发 `nvmeof-tls-psk` 与 `nvmeof-tls-port`。
@@ -44,7 +44,7 @@ PSK 由认证密钥派生，不独立存储。轮换或吊销认证密钥因此�
 
 密钥明文只出现在链路必要范围：
 
-- 控制面 `state/kurrent.db` 的 `credentials` 表；
+- 控制面 `state/hexchora.db` 的 `credentials` 表；
 - Agent 缓存（含派生 PSK）；
 - 存储节点 configfs `dhchap_key`；
 - 存储节点内核 `.nvme` keyring。

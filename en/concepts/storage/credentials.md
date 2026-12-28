@@ -21,8 +21,8 @@ The reconciliation period is `spec.credentials.reconcileIntervalSeconds`. A fail
 ## Rotation and Revocation
 
 ```bash
-kurrent workers credential set 0a1b2c3d4e5f --generate
-kurrent workers credential revoke 0a1b2c3d4e5f
+hexchora workers credential set 0a1b2c3d4e5f --generate
+hexchora workers credential revoke 0a1b2c3d4e5f
 ```
 
 - Rotation asks the control plane to generate and set a new key (the API must be reachable) and never prints plaintext; the old key and old PSK are invalidated together.
@@ -35,7 +35,7 @@ kurrent workers credential revoke 0a1b2c3d4e5f
 The TLS pre-shared key is derived from the authentication key and is not stored separately:
 
 ```text
-PSK = HMAC-SHA256(raw_dhhc1_key, "kurrent-nvme-tls-psk-v1")
+PSK = HMAC-SHA256(raw_dhhc1_key, "hexchora-nvme-tls-psk-v1")
 ```
 
 Rotating or revoking the authentication key therefore rotates or revokes the PSK atomically. On the storage node, nvmet-host injects it into the kernel's global `.nvme` keyring; on the device, `nvmeof-tls-psk` and `nvmeof-tls-port` are projected by `/boot-vars`.
@@ -44,7 +44,7 @@ Rotating or revoking the authentication key therefore rotates or revokes the PSK
 
 Key plaintext exists only where the chain requires it:
 
-- control-plane `credentials` table in `state/kurrent.db`;
+- control-plane `credentials` table in `state/hexchora.db`;
 - Agent cache (including the derived PSK);
 - storage-node configfs `dhchap_key`;
 - storage-node kernel `.nvme` keyring.

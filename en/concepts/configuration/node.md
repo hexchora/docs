@@ -3,14 +3,14 @@
 The node declaration (`NodeConfiguration`) defines a storage node's data directory, backend, advertised address and NQN namespace. Node identity is not part of it: the control plane allocates it when issuing a bootstrap token, and join writes it to the node state root.
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: NodeConfiguration
 spec:
   agent:
     backend: nvmet
     advertiseUrl: https://192.168.1.20:4840
     diskDir: /pool1/disk_dir
-    nqnBase: nqn.2026-07.com.kurrent
+    nqnBase: nqn.2026-12.com.hexchora
   controlPlane:
     url: https://192.168.1.10
 ```

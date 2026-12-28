@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" role="img" aria-labelledby="topology-title topology-desc">
-  <title id="topology-title">Kurrent 部署拓扑</title>
+  <title id="topology-title">Hexchora 部署拓扑</title>
   <desc id="topology-desc">控制宿主提供 443 管理入口、控制面与 dnsmasq 引导服务；存储节点运行 Agent、nvmet-host 与 4421 的 NVMe/TCP target；设备向控制宿主取 DHCP、TFTP 与 HTTPS，向存储节点发起块 I/O。</desc>
   <rect width="1200" height="660" fill="#faf9f6"/>
 

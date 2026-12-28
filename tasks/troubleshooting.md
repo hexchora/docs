@@ -5,36 +5,36 @@
 ## 先定位失败边界
 
 - **浏览器或 CLI 无法登录**：管理面 443 / nginx / 控制面；`curl -k https://<控制面IP>/healthz`；nginx 日志。
-- **能登录但 Agent 非 `ok`**：控制面 → Agent 4840；`kurrent agents list`；节点 `spec.agent.advertiseUrl`。
+- **能登录但 Agent 非 `ok`**：控制面 → Agent 4840；`hexchora agents list`；节点 `spec.agent.advertiseUrl`。
 - **设备没有 DHCP/DHCPv6 应答**：dnsmasq / PXE 网段；设备网段、`interface=`、防火墙 67/UDP、547/UDP 与 ICMPv6 RA。
 - **有 DHCP/DHCPv6 但无 TFTP 下载**：TFTP 根 / 69（TFTPv4/TFTPv6）；TFTP 根文件、权限与 IPv6 路由。
-- **iPXE 卡在引导 HTTPS**：boot CA / TLS 证书 / 端口（签名固件默认 4443，未签名调试脚本 `KURRENT_HTTPS_PORT` 默认 443）；固件构建使用的 boot CA、叶证书 SAN（含 IPv6 地址）与端口。
+- **iPXE 卡在引导 HTTPS**：boot CA / TLS 证书 / 端口（签名固件默认 4443，未签名调试脚本 `HEXCHORA_HTTPS_PORT` 默认 443）；固件构建使用的 boot CA、叶证书 SAN（含 IPv6 地址）与端口。
 - **设备不入池**：部署注册窗口 / TPM AK / Secure Boot / 吊销；Devices 页窗口状态与证明列；设备上报。
 - **菜单为空或循环重启**：绑定 / 系统盘 / 默认盘；Worker 详情；`/boot-vars` 投影。
-- **菜单后数据面连接失败**：4421 / tlshd / 凭据；`kurrent host check --role storage`；凭据推送状态。
-- **系统启动后认证失败**：凭据轮换 / 对账；`kurrent workers credential show`。
+- **菜单后数据面连接失败**：4421 / tlshd / 凭据；`hexchora host check --role storage`；凭据推送状态。
+- **系统启动后认证失败**：凭据轮换 / 对账；`hexchora workers credential show`。
 
 ## 控制面未就绪
 
 ```bash
-docker logs kurrent-control-plane
-kurrent config status
+docker logs hexchora-control-plane
+hexchora config status
 curl -k https://<控制面IP>/healthz
 ```
 
-- `/healthz` 返回 503：启动期派生件失败，`config status` 会列出启动错误；修复声明后重跑 `kurrent init`。
+- `/healthz` 返回 503：启动期派生件失败，`config status` 会列出启动错误；修复声明后重跑 `hexchora init`。
 - `init` 非零退出并报告回滚：新声明未通过启动检查；回滚只恢复声明文件，证书等派生物以 `config status` 为准。
-- `configHash` 与 `config show` 不一致：运行态没有加载当前声明，重新执行 `kurrent init`。
-- `init` 报状态根或 `~/.kurrent` 属主不符：按提示执行 `sudo chown -R "$(id -u):$(id -g)" <路径>`，不要以 root 重跑。
+- `configHash` 与 `config show` 不一致：运行态没有加载当前声明，重新执行 `hexchora init`。
+- `init` 报状态根或 `~/.hexchora` 属主不符：按提示执行 `sudo chown -R "$(id -u):$(id -g)" <路径>`，不要以 root 重跑。
 - `init` 报仓库内存在旧状态：确认迁移后加 `--adopt-state` 重跑；`bootstrapping` 记录与交换包保留时，修复后重跑从凭据交换继续。
-- `init` 报状态根不存在而部署记录仍在：从备份恢复状态根，或删除 `<state>/deployment.yaml` 后重新部署；`kurrent deployment show` 可确认记录内容。
+- `init` 报状态根不存在而部署记录仍在：从备份恢复状态根，或删除 `<state>/deployment.yaml` 后重新部署；`hexchora deployment show` 可确认记录内容。
 
 ## Agent 非 ok
 
 ```bash
-kurrent agents list
+hexchora agents list
 docker logs storager-agent
-docker logs kurrent-nvmet-host
+docker logs hexchora-nvmet-host
 ```
 
 | 检查 | 说明 |
@@ -46,9 +46,9 @@ docker logs kurrent-nvmet-host
 恢复被吊销节点：
 
 ```bash
-kurrent token create --agent-id <agent_id>
+hexchora token create --agent-id <agent_id>
 # 在存储节点执行
-kurrent join https://<控制面地址> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
+hexchora join https://<控制面地址> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
 ```
 
 旧证书无需手工删除；agent 启动自检会重新 enroll。
@@ -83,8 +83,8 @@ kurrent join https://<控制面地址> --token <token> --agent-id <agent_id> --s
 ## 数据面连接失败
 
 ```bash
-kurrent host check --role storage
-docker logs kurrent-nvmet-host
+hexchora host check --role storage
+docker logs hexchora-nvmet-host
 ss -tlnp | grep 4421
 ```
 
@@ -95,7 +95,7 @@ ss -tlnp | grep 4421
 ## 凭据未送达
 
 ```bash
-kurrent workers credential show 0a1b2c3d4e5f
+hexchora workers credential show 0a1b2c3d4e5f
 ```
 
 输出包含密钥哈希前缀与逐 Agent 推送状态。推送失败由控制面周期对账重试；检查 `spec.credentials.reconcileIntervalSeconds`、Agent 连通性与节点是否持有该盘。
@@ -105,12 +105,12 @@ kurrent workers credential show 0a1b2c3d4e5f
 ## 证书被吊销
 
 ```bash
-kurrent cert components
-kurrent cert list
+hexchora cert components
+hexchora cert list
 ```
 
-- 人员证书：`kurrent cert revoke <name> [--serial HEX]`，下一次 TLS 握手生效。
-- 组件证书：`kurrent cert revoke-component <agent_id>`，写 nodes CRL 并删除该节点 bootstrap token。
+- 人员证书：`hexchora cert revoke <name> [--serial HEX]`，下一次 TLS 握手生效。
+- 组件证书：`hexchora cert revoke-component <agent_id>`，写 nodes CRL 并删除该节点 bootstrap token。
 - 恢复节点：签发新 token 后重新 `join`，见「Agent 非 ok」。
 
 ## 设备身份、TPM 证明与引导信任
@@ -145,10 +145,10 @@ kurrent cert list
 
 | 证据 | 位置 |
 | --- | --- |
-| 控制面启动与派生件 | `docker logs kurrent-control-plane`；`kurrent config status` |
-| 管理面请求决策 | 状态根下 `control-plane/state/audit.db 的 auth_audit 表`（`kurrent deployment show` 查看状态根） |
-| 操作轨迹 | WebUI Operations / `kurrent ops list` |
-| Agent 与数据面 | `docker logs storager-agent`、`docker logs kurrent-nvmet-host` |
+| 控制面启动与派生件 | `docker logs hexchora-control-plane`；`hexchora config status` |
+| 管理面请求决策 | 状态根下 `control-plane/state/audit.db 的 auth_audit 表`（`hexchora deployment show` 查看状态根） |
+| 操作轨迹 | WebUI Operations / `hexchora ops list` |
+| Agent 与数据面 | `docker logs storager-agent`、`docker logs hexchora-nvmet-host` |
 | 引导链状态 | WebUI「引导链」/ `GET /boot-assets` |
 | 部署探针 | `bash tests/deploy/probe_edge.sh` |
 

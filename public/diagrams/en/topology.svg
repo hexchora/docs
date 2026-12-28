@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" role="img" aria-labelledby="topology-title topology-desc">
-  <title id="topology-title">Kurrent deployment topology</title>
+  <title id="topology-title">Hexchora deployment topology</title>
   <desc id="topology-desc">A control host provides the 443 management entry, control plane and dnsmasq boot services; a storage node runs the Agent, nvmet-host and the NVMe/TCP target on 4421; devices reach the control host for DHCP, TFTP and HTTPS, and the storage node for block I/O.</desc>
   <rect width="1200" height="660" fill="#faf9f6"/>
 

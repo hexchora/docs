@@ -16,8 +16,8 @@
    ```bash
    sudo install -m 0644 tftp/secureboot/snponly-sb.efi tftp/snponly.efi
    sudo install -m 0644 tftp/secureboot/ipxe-sb.efi tftp/ipxe.efi
-   eval "$(kurrent deployment show -o env)"
-   docker compose restart kurrent-dnsmasq
+   eval "$(hexchora deployment show -o env)"
+   docker compose restart hexchora-dnsmasq
    ```
 
    `tftp/snponly.efi` 与 `tftp/ipxe.efi` 都是 dnsmasq 的文件级挂载，替换后必须重启容器，否则容器仍持有旧 inode；两份缺一 dnsmasq 无法启动。
@@ -48,8 +48,8 @@
 若主板仅识别固定 ESP，将文件放入内置磁盘的同一路径。GRUB 链加载：
 
 ```text
-menuentry "Kurrent firmware" {
-    chainloader /boot/efi/EFI/kurrent/snponly-sb.efi
+menuentry "Hexchora firmware" {
+    chainloader /boot/efi/EFI/hexchora/snponly-sb.efi
 }
 ```
 

@@ -17,9 +17,9 @@ are tried in order (serial short-circuit: first success wins; an invalid credent
 
 | Credential | Carrier | Notes |
 |---|---|---|
-| mTLS client certificate | 443 mutual TLS | admin certificate issued and installed by `kurrent init` (CN=admin, no O); the CLI resolves credentials in the order `--credentials` > `KURRENT_CREDENTIALS` > the deployment record's `<state>/control-plane/state/admin.conf` > legacy discovery > `~/.kurrent/admin.conf` (`kurrent init` installs that snapshot through the one-shot exchange and verifies it with mTLS). nginx validates the chain (users CA + nodes CA bundle) and, only on `SUCCESS`, injects DN / issuer / serial / fingerprint / class; the control plane resolves groups from the `users` table in `state/kurrent.db` by CN. Identity headers are empty by default on every other proxied location |
-| Management token | `Authorization: Bearer <token>` | issued by `kurrent token create --usage admin` (only a sha256 digest is stored); scopes are `admin` / `readonly` / `enroll`; TTL defaults to 24 hours, max 30 days; for scripts and WebUI sign-in |
-| Session cookie | `__Host-kurrent_session` | obtained via `POST /session` with a certificate or a management token; the cookie carries only `{jti, exp, epoch}`, and identity/groups come from the `sessions` table in `state/kurrent.db` (12-hour TTL, sliding renewal only in the second half); deleting the registry entry invalidates the next request |
+| mTLS client certificate | 443 mutual TLS | admin certificate issued and installed by `hexchora init` (CN=admin, no O); the CLI resolves credentials in the order `--credentials` > `HEXCHORA_CREDENTIALS` > the deployment record's `<state>/control-plane/state/admin.conf` > legacy discovery > `~/.hexchora/admin.conf` (`hexchora init` installs that snapshot through the one-shot exchange and verifies it with mTLS). nginx validates the chain (users CA + nodes CA bundle) and, only on `SUCCESS`, injects DN / issuer / serial / fingerprint / class; the control plane resolves groups from the `users` table in `state/hexchora.db` by CN. Identity headers are empty by default on every other proxied location |
+| Management token | `Authorization: Bearer <token>` | issued by `hexchora token create --usage admin` (only a sha256 digest is stored); scopes are `admin` / `readonly` / `enroll`; TTL defaults to 24 hours, max 30 days; for scripts and WebUI sign-in |
+| Session cookie | `__Host-hexchora_session` | obtained via `POST /session` with a certificate or a management token; the cookie carries only `{jti, exp, epoch}`, and identity/groups come from the `sessions` table in `state/hexchora.db` (12-hour TTL, sliding renewal only in the second half); deleting the registry entry invalidates the next request |
 
 **Principal classes**: `human` (client certs issued by the users CA), `component` (agent /
 nvmet-host certs issued by the nodes CA), `automation` (Bearer management token), and
@@ -45,23 +45,23 @@ also require `Origin` to match `Host`. Boot-chain endpoints (`/boot-vars`,
 `X-Request-Id`; secrets, token plaintext, private keys and PSKs are never recorded. If the
 audit write fails, the request fails with `503` (fail-closed). The table rolls over at
 500,000 rows or 365 days, whichever comes first, dropping the oldest records; adjust it
-with `KURRENT_CP_AUDIT_MAX_ROWS` / `KURRENT_CP_AUDIT_RETENTION_DAYS`. Pruning does not
+with `HEXCHORA_CP_AUDIT_MAX_ROWS` / `HEXCHORA_CP_AUDIT_RETENTION_DAYS`. Pruning does not
 change the fail-closed write semantics. Alarms are written as
 `event=alarm` entries in the same file and cover: boot credential `injected && !verified`,
 boot endpoint rate limiting, component/control on a management route, unknown issuer /
 CRL hit (nginx rejects a CRL hit at the handshake layer; the app-side alarm covers
 unknown-issuer evidence that reaches it), an authentication-failure burst from one
 source, bootstrap identity/CSR CN mismatch, user/admin certificate issuance / CRL update
-/ CRL refresh failure / CA generation, a change to the `users` table in `state/kurrent.db`, and audit write failure.
+/ CRL refresh failure / CA generation, a change to the `users` table in `state/hexchora.db`, and audit write failure.
 
-**Alarm webhook (optional)**: with `KURRENT_CP_ALARM_WEBHOOK=<url>` set, every
+**Alarm webhook (optional)**: with `HEXCHORA_CP_ALARM_WEBHOOK=<url>` set, every
 `event=alarm` audit entry is POSTed as JSON to that URL (same fields as the audit entry plus
 `alarm` / `severity` / `detail`; no keys or plaintext). Delivery uses a background thread and
 a bounded queue (200 entries), retries twice (1s / 4s apart, 5s timeout per attempt), and
 drops with an ERROR log when the queue is full — it never sits in the request path and does
 not affect the `503` fail-closed semantics. Nothing is delivered when the variable is unset.
 
-Development mode: `KURRENT_CP_INSECURE=1` allows all requests (identity
+Development mode: `HEXCHORA_CP_INSECURE=1` allows all requests (identity
 insecure/admin); local development only, never in production — there is no
 "no credential configured means open" path.
 
@@ -69,9 +69,9 @@ Example:
 
 ```bash
 # On the control-plane host: the CLI auto-discovers admin.conf and uses 443 mTLS
-kurrent agents list
+hexchora agents list
 
-# Scripts: management token (kurrent token create --usage admin)
+# Scripts: management token (hexchora token create --usage admin)
 export BASE_URL=https://<host>/api/cp
 export TOKEN=<admin-token>
 ```

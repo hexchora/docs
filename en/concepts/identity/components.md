@@ -18,7 +18,7 @@ The storage node's Agent and nvmet-host use certificates issued by the nodes CA.
 
 ## Recovery
 
-Recovering a revoked node: issue a new bootstrap token and rerun `kurrent join`. The agent startup self-check discovers the local certificate in the public CRL and re-enrolls with the new token.
+Recovering a revoked node: issue a new bootstrap token and rerun `hexchora join`. The agent startup self-check discovers the local certificate in the public CRL and re-enrolls with the new token.
 
 ## What's next
 

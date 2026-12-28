@@ -64,7 +64,7 @@ Both hosts need Docker, Compose v2, `git`, `curl`, `jq`, `openssl` and Go 1.27+ 
 - If the packaged version is below 1.5.0, build from source per `storager/nvmeof/nvmet-host/README.md`.
 - If the 4421 listener cannot be created, the node reports the port as unready and the control plane refuses the boot without falling back to plaintext.
 
-`host-prepare.sh` requires root and idempotently loads modules, mounts configfs and persists both; diagnose with `kurrent host check --role storage`.
+`host-prepare.sh` requires root and idempotently loads modules, mounts configfs and persists both; diagnose with `hexchora host check --role storage`.
 
 ## Data disk
 
@@ -77,10 +77,10 @@ The control-plane host should expose only 22, 53/67/69/547, 80/443/4443 (547 and
 
 - The control-plane management plane has no TCP listener; nvmet-host uses a shared-volume UDS.
 - Control-plane containers do not mount `docker.sock`.
-- CA private-key ciphertext, the `users` table in `state/kurrent.db`, the `sessions` table in `state/kurrent.db`, `admin.conf` and the `auth_audit` table in `state/audit.db` are 600; the CA master key is 32 bytes, mode 0400/0600 and outside the state root.
+- CA private-key ciphertext, the `users` table in `state/hexchora.db`, the `sessions` table in `state/hexchora.db`, `admin.conf` and the `auth_audit` table in `state/audit.db` are 600; the CA master key is 32 bytes, mode 0400/0600 and outside the state root.
 - All runtime containers use host networking and listen directly on host ports, so `ufw`/`nft` (or `iptables`/`ip6tables`) inbound rules apply directly; allow the ports listed on the deployment page.
 
-`sudo kurrent host check` (`--role control|storage` when split, `all` when co-located); `--strict` counts SKIP as failure. The full checklist is in the [Security Checklist](../setup/deployment.md#security-checklist) and [Operations](../tasks/operations.md#security-baseline).
+`sudo hexchora host check` (`--role control|storage` when split, `all` when co-located); `--strict` counts SKIP as failure. The full checklist is in the [Security Checklist](../setup/deployment.md#security-checklist) and [Operations](../tasks/operations.md#security-baseline).
 
 ## What's next
 

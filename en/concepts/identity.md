@@ -1,6 +1,6 @@
 # Identity and Access
 
-Kurrent has two orthogonal identity chains:
+Hexchora has two orthogonal identity chains:
 
 - **Management identity**: how humans, automation and components prove themselves when calling management APIs.
 - **Device identity**: how a machine proves itself on the boot chain when requesting boot credentials.

@@ -5,36 +5,36 @@ Failures are located by symptom: first identify the boundary where the failure o
 ## Locate the failure boundary
 
 - **Browser or CLI cannot sign in** — management plane 443 / nginx / control plane; `curl -k https://<control-plane-ip>/healthz`; nginx logs.
-- **Signed in, but an Agent is not `ok`** — control plane → Agent 4840; `kurrent agents list`; node `spec.agent.advertiseUrl`.
+- **Signed in, but an Agent is not `ok`** — control plane → Agent 4840; `hexchora agents list`; node `spec.agent.advertiseUrl`.
 - **Device gets no DHCP/DHCPv6 response** — dnsmasq / PXE segment; device segment, `interface=`, firewall 67/UDP, 547/UDP and ICMPv6 RA.
 - **DHCP/DHCPv6 works but TFTP download fails** — TFTP root / 69 (TFTPv4/TFTPv6); TFTP root files, permissions and IPv6 routes.
-- **iPXE stalls at boot HTTPS** — boot CA / TLS certificate / port (default 4443 for signed firmware, `KURRENT_HTTPS_PORT` default 443 for unsigned debugging scripts); boot CA used at firmware build time, leaf SAN (including IPv6 addresses) and port.
+- **iPXE stalls at boot HTTPS** — boot CA / TLS certificate / port (default 4443 for signed firmware, `HEXCHORA_HTTPS_PORT` default 443 for unsigned debugging scripts); boot CA used at firmware build time, leaf SAN (including IPv6 addresses) and port.
 - **Device not pooled** — deployment enrollment window / TPM AK / revocation; window state on Devices; device report.
 - **Empty menu or boot loop** — binding / system disk / default disk; Worker details; `/boot-vars` projection.
-- **Data plane fails after the menu** — 4421 / tlshd / credentials; `kurrent host check --role storage`; credential push state.
-- **Authentication fails after the system boots** — credential rotation / reconciliation; `kurrent workers credential show`.
+- **Data plane fails after the menu** — 4421 / tlshd / credentials; `hexchora host check --role storage`; credential push state.
+- **Authentication fails after the system boots** — credential rotation / reconciliation; `hexchora workers credential show`.
 
 ## Control plane not ready
 
 ```bash
-docker logs kurrent-control-plane
-kurrent config status
+docker logs hexchora-control-plane
+hexchora config status
 curl -k https://<control-plane-ip>/healthz
 ```
 
-- `/healthz` returns 503: a startup-derived artifact failed; `config status` lists the startup error. Fix the declaration and rerun `kurrent init`.
+- `/healthz` returns 503: a startup-derived artifact failed; `config status` lists the startup error. Fix the declaration and rerun `hexchora init`.
 - `init` exits non-zero and reports a rollback: the new declaration failed startup checks. Rollback restores only the declaration file; use `config status` for derived state such as certificates.
-- `configHash` differs from `config show`: the runtime has not loaded the current declaration; rerun `kurrent init`.
-- `init` reports a foreign owner for the state root or `~/.kurrent`: run the suggested `sudo chown -R "$(id -u):$(id -g)" <path>`; do not rerun as root.
+- `configHash` differs from `config show`: the runtime has not loaded the current declaration; rerun `hexchora init`.
+- `init` reports a foreign owner for the state root or `~/.hexchora`: run the suggested `sudo chown -R "$(id -u):$(id -g)" <path>`; do not rerun as root.
 - `init` reports legacy in-repository state: confirm the migration, then rerun with `--adopt-state`; when a `bootstrapping` record and exchange bundle remain, the rerun resumes at the credential exchange.
-- `init` reports a missing state root while the deployment record exists: restore the state root from a backup, or remove `<state>/deployment.yaml` and deploy again; `kurrent deployment show` prints the recorded values.
+- `init` reports a missing state root while the deployment record exists: restore the state root from a backup, or remove `<state>/deployment.yaml` and deploy again; `hexchora deployment show` prints the recorded values.
 
 ## Agent not ok
 
 ```bash
-kurrent agents list
+hexchora agents list
 docker logs storager-agent
-docker logs kurrent-nvmet-host
+docker logs hexchora-nvmet-host
 ```
 
 | Check | Meaning |
@@ -46,9 +46,9 @@ docker logs kurrent-nvmet-host
 Recovering a revoked node:
 
 ```bash
-kurrent token create --agent-id <agent_id>
+hexchora token create --agent-id <agent_id>
 # On the storage node
-kurrent join https://<control-plane-url> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
+hexchora join https://<control-plane-url> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
 ```
 
 Old certificates do not need manual deletion; the Agent startup self-check re-enrolls.
@@ -83,8 +83,8 @@ After the window closes, reports from unknown devices do not pool them or write 
 ## Data plane connection failure
 
 ```bash
-kurrent host check --role storage
-docker logs kurrent-nvmet-host
+hexchora host check --role storage
+docker logs hexchora-nvmet-host
 ss -tlnp | grep 4421
 ```
 
@@ -95,7 +95,7 @@ ss -tlnp | grep 4421
 ## Credentials not delivered
 
 ```bash
-kurrent workers credential show 0a1b2c3d4e5f
+hexchora workers credential show 0a1b2c3d4e5f
 ```
 
 The output includes the key hash prefix and per-Agent push state. The control plane retries failed pushes on a reconciliation interval; check `spec.credentials.reconcileIntervalSeconds`, Agent connectivity, and whether the node holds the disk.
@@ -105,12 +105,12 @@ Plaintext should exist only in the 0600 state files on the control plane and Age
 ## Certificate revoked
 
 ```bash
-kurrent cert components
-kurrent cert list
+hexchora cert components
+hexchora cert list
 ```
 
-- User certificates: `kurrent cert revoke <name> [--serial HEX]`; effective on the next TLS handshake.
-- Component certificates: `kurrent cert revoke-component <agent_id>`; writes the nodes CRL and removes the node bootstrap token.
+- User certificates: `hexchora cert revoke <name> [--serial HEX]`; effective on the next TLS handshake.
+- Component certificates: `hexchora cert revoke-component <agent_id>`; writes the nodes CRL and removes the node bootstrap token.
 - Recover a node by issuing a new token and running `join` again, as described under "Agent not ok".
 
 ## Device identity, TPM attestation and boot trust
@@ -145,10 +145,10 @@ Device identity is a TPM 2.0 AK, and attestation is submitted with `/boot-vars`.
 
 | Evidence | Location |
 | --- | --- |
-| Control plane startup and derived artifacts | `docker logs kurrent-control-plane`; `kurrent config status` |
-| Management request decisions | the `auth_audit` table in `<state>/control-plane/state/audit.db` (`kurrent deployment show` prints the state root) |
-| Operation history | WebUI Operations / `kurrent ops list` |
-| Agent and data plane | `docker logs storager-agent`, `docker logs kurrent-nvmet-host` |
+| Control plane startup and derived artifacts | `docker logs hexchora-control-plane`; `hexchora config status` |
+| Management request decisions | the `auth_audit` table in `<state>/control-plane/state/audit.db` (`hexchora deployment show` prints the state root) |
+| Operation history | WebUI Operations / `hexchora ops list` |
+| Agent and data plane | `docker logs storager-agent`, `docker logs hexchora-nvmet-host` |
 | Boot chain status | WebUI "Boot chain" / `GET /boot-assets` |
 | Deployment probe | `bash tests/deploy/probe_edge.sh` |
 

@@ -1,6 +1,6 @@
 # Repositories and Branches
 
-Kurrent's code lives in two repositories: the main repository [kurrent](https://github.com/dutyc/kurrent) carries the control plane, storage nodes, CLI, WebUI and boot scripts; the firmware repository [kurrent-firmware](https://github.com/dutyc/kurrent-firmware) builds device firmware. Default deployment uses the `main` branch of both; devices without a TPM use the `legacy/no-tpm` branch of both. The other branches are research or archival lines and are not deployment paths.
+Hexchora's code lives in two repositories: the main repository [hexchora](https://github.com/hexchora/hexchora) carries the control plane, storage nodes, CLI, WebUI and boot scripts; the firmware repository [hexchora-firmware](https://github.com/hexchora/hexchora-firmware) builds device firmware. Default deployment uses the `main` branch of both; devices without a TPM use the `legacy/no-tpm` branch of both. The other branches are research or archival lines and are not deployment paths.
 
 ## Main repository
 

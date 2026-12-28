@@ -1,6 +1,6 @@
 # Build Signed Firmware
 
-Firmware is built in the separate [kurrent-firmware](https://github.com/dutyc/kurrent-firmware) repository: pull upstream iPXE at a pinned baseline, apply the patch set in order, embed the static script and trust anchors, and produce UEFI artifacts. The first hop on the deployment path uses the signed artifacts from `build-sb.sh`.
+Firmware is built in the separate [hexchora-firmware](https://github.com/hexchora/hexchora-firmware) repository: pull upstream iPXE at a pinned baseline, apply the patch set in order, embed the static script and trust anchors, and produce UEFI artifacts. The first hop on the deployment path uses the signed artifacts from `build-sb.sh`.
 
 ![Firmware pipeline: from the upstream iPXE baseline to a booting device](/diagrams/en/firmware-pipeline.svg)
 
@@ -13,8 +13,8 @@ Firmware is built in the separate [kurrent-firmware](https://github.com/dutyc/ku
 ## Signed build
 
 ```bash
-git clone https://github.com/dutyc/kurrent-firmware
-cd kurrent-firmware
+git clone https://github.com/hexchora/hexchora-firmware
+cd hexchora-firmware
 SB_KEY=/path/to/artifact-signing.key \
 SB_CERT=/path/to/artifact-signing.crt \
 BOOT_CA_CERT=<state-root>/control-plane/state/pki/ca/boot/ca.crt \
@@ -29,7 +29,7 @@ SB_KEK_KEY=/path/to/kek.key SB_KEK_CERT=/path/to/kek.crt \
 | `BOOT_CA_CERT` | Yes | The control plane's boot CA certificate, embedded in the image |
 | `BOOT_HTTPS_PORT` | No | Boot HTTPS port, default `4443`, embedded in the image and must match the control plane |
 | `CONTROLLER_IP` | No | Explicit override of the controller address; accepts a bare IPv4 or IPv6 literal. When omitted, firmware discovers it at runtime from DHCPv4 `next-server` or the host in the DHCPv6 option 59 HTTPS URL. An IPv6 literal is bracketed in HTTPS URLs and the certificate SAN must cover it; a fixed override records `controller_source=fixed` in the manifest |
-| `KURRENT_SB_NO_CONSOLE_SHELL` | No | When set to `1`, also builds the no-shell variants `snponly-sb-noshell.efi` and `ipxe-sb-noshell.efi` |
+| `HEXCHORA_SB_NO_CONSOLE_SHELL` | No | When set to `1`, also builds the no-shell variants `snponly-sb-noshell.efi` and `ipxe-sb-noshell.efi` |
 | `SB_PK_KEY` / `SB_PK_CERT` / `SB_KEK_KEY` / `SB_KEK_CERT` | As a group | Offline PK / KEK keys and certificates for platform key enrollment; all four are set together or omitted together. Without them the image carries no enrollment data and `sbenroll` always reports `failed` |
 | `SB_MS_UEFI_CA_CERT` | No | The Microsoft UEFI CA certificate written into `db`, default `build/certs/MicrosoftUEFI-CA-2011.pem` |
 | `SB_OWNER_GUID` | No | Owner GUID of the platform keys, default `a0baa8a3-041d-48a8-bc87-c36d121b5e3d` |
@@ -69,7 +69,7 @@ The unsigned `build.sh` produces:
 
 `build.sh --no-console-shell` (or `NO_CONSOLE_SHELL=1`) builds seven extra `-noshell` artifacts and includes them in `SHA256SUMS`: the shell command and Ctrl-B entry are removed, and the boot scripts reboot on network or menu failure; artifact names append `-noshell` before the extension. Rebuild with `DEBUG=nvmetcp:3` for `nvmetcp` logging, or `DEBUG=nvmetcp,nvmetcp_auth:3` to include the authentication module.
 
-One signed `build-sb.sh` run produces both `dist/secureboot/snponly-sb.efi` (matching `pxe-uefi/snponly.efi`, the default first hop) and `dist/secureboot/ipxe-sb.efi` (matching the all-driver first hop), with the same signed artifacts under `pxe-uefi/` and `direct-uefi/`; `KURRENT_SB_NO_CONSOLE_SHELL=1` also produces `snponly-sb-noshell.efi` and `ipxe-sb-noshell.efi`. The main repository's `tftp/secureboot/` and TFTP root use the two required top-level artifacts; see [Deliver Signed Firmware](./deploy-firmware.md).
+One signed `build-sb.sh` run produces both `dist/secureboot/snponly-sb.efi` (matching `pxe-uefi/snponly.efi`, the default first hop) and `dist/secureboot/ipxe-sb.efi` (matching the all-driver first hop), with the same signed artifacts under `pxe-uefi/` and `direct-uefi/`; `HEXCHORA_SB_NO_CONSOLE_SHELL=1` also produces `snponly-sb-noshell.efi` and `ipxe-sb-noshell.efi`. The main repository's `tftp/secureboot/` and TFTP root use the two required top-level artifacts; see [Deliver Signed Firmware](./deploy-firmware.md).
 
 ## Verification
 

@@ -10,7 +10,7 @@ title: "运维与验证"
 
 ### 说明
 
-读取控制面的操作流水。这个文件是 `state/kurrent.db 的 operations 表` 的增量查询接口。
+读取控制面的操作流水。这个文件是 `state/hexchora.db 的 operations 表` 的增量查询接口。
 
 ### Query 参数
 
@@ -89,7 +89,7 @@ curl -s "$BASE_URL/operations?op=platform.enroll&order=desc" \
       "status": "ok",
       "worker_id": "0a1b2c3d4e5f",
       "agent": "a1b2c3d4e5f6",
-      "iqn": "iqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89"
+      "iqn": "iqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89"
     }
   ]
 }
@@ -117,7 +117,7 @@ curl -s "$BASE_URL/boot-vars?mac=000c29b98b2d&hostname=worker-01&format=json"
 
 ### 查 Agent 配置和能力
 
-`state/kurrent.db 的 agents 表` 由控制面容器内部读取。控制面与 Agent 都使用宿主网络，同宿主机上的 Agent 直接监听宿主 4840，因此 `base_url` 写宿主可达地址即可，例如 `https://192.168.1.10:4840`（IPv6 地址加方括号：`https://[fd00:80::2]:4840`）：
+`state/hexchora.db 的 agents 表` 由控制面容器内部读取。控制面与 Agent 都使用宿主网络，同宿主机上的 Agent 直接监听宿主 4840，因此 `base_url` 写宿主可达地址即可，例如 `https://192.168.1.10:4840`（IPv6 地址加方括号：`https://[fd00:80::2]:4840`）：
 
 ```yaml
 base_url: https://192.168.1.10:4840

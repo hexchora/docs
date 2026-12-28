@@ -1,11 +1,11 @@
 # 配置参考
 
-Kurrent 有两份权威声明：控制面配置与节点配置。二者都使用 `kurrent.io/v1`，由组件内的 Pydantic 模型校验；CLI 调用的校验镜像与运行时加载的是同一份 schema。
+Hexchora 有两份权威声明：控制面配置与节点配置。二者都使用 `hexchora.io/v1`，由组件内的 Pydantic 模型校验；CLI 调用的校验镜像与运行时加载的是同一份 schema。
 
-- 控制面：仓库内 `control_plane/kurrent.yaml` 是源声明；`kurrent init --system` 把它安装到 `/etc/kurrent/kurrent.yaml`，容器只读挂载该文件。`kind: ControlPlaneConfiguration`
-- 节点：`storager/kurrent.yaml`，`kind: NodeConfiguration`
+- 控制面：仓库内 `control_plane/hexchora.yaml` 是源声明；`hexchora init --system` 把它安装到 `/etc/hexchora/hexchora.yaml`，容器只读挂载该文件。`kind: ControlPlaneConfiguration`
+- 节点：`storager/hexchora.yaml`，`kind: NodeConfiguration`
 
-模板由 `kurrent config print init-defaults` 与 `kurrent config print node-defaults` 生成，与仓库中的 `.example` 文件同源。运行时文件不入库。
+模板由 `hexchora config print init-defaults` 与 `hexchora config print node-defaults` 生成，与仓库中的 `.example` 文件同源。运行时文件不入库。
 
 ## 校验语义
 
@@ -18,7 +18,7 @@ Kurrent 有两份权威声明：控制面配置与节点配置。二者都使用
 | 协议常量 | nonce TTL、超时等留在代码，不进入声明 |
 | 部署事实 | 容器内路径、监听地址、凭据文件不属于声明 |
 
-校验发生在写盘之前。声明错误会在 `kurrent init` / `kurrent join` 阶段暴露，不会等到容器启动才失败。
+校验发生在写盘之前。声明错误会在 `hexchora init` / `hexchora join` 阶段暴露，不会等到容器启动才失败。
 
 ## 控制面配置
 
@@ -26,7 +26,7 @@ Kurrent 有两份权威声明：控制面配置与节点配置。二者都使用
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `apiVersion` | string | 是 | 固定 `kurrent.io/v1` |
+| `apiVersion` | string | 是 | 固定 `hexchora.io/v1` |
 | `kind` | string | 是 | 固定 `ControlPlaneConfiguration` |
 | `metadata.name` | string | 是 | 控制面名称，1–63 字符，小写字母、数字、点或短横线 |
 | `spec` | object | 是 | 见下 |
@@ -146,10 +146,10 @@ nginx 443 管理证书；其生效 SAN 同时用于 4443 引导叶证书与 HTTP
 ### 完整示例
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: ControlPlaneConfiguration
 metadata:
-  name: kurrent-cp
+  name: hexchora-cp
 spec:
   networking:
     interface: enp3s0
@@ -200,13 +200,13 @@ spec:
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `apiVersion` | string | 是 | 固定 `kurrent.io/v1` |
+| `apiVersion` | string | 是 | 固定 `hexchora.io/v1` |
 | `kind` | string | 是 | 固定 `NodeConfiguration` |
 | `spec` | object | 是 | 见下 |
 
 节点声明没有 `metadata` 块。节点身份（12 位小写十六进制，与盘 `os_tag` 同构）由控制面在签发 bootstrap token 时分配，join 写入 `storager/state/agent.id`，两个组件容器只读挂载。
 
-身份同时是控制面登记键与组件证书 CN，由 bootstrap token 绑定，不应手工改写；昵称属于控制面台账，用 WebUI 或 `kurrent agents edit` 设置。
+身份同时是控制面登记键与组件证书 CN，由 bootstrap token 绑定，不应手工改写；昵称属于控制面台账，用 WebUI 或 `hexchora agents edit` 设置。
 
 ### `spec.agent`
 
@@ -215,7 +215,7 @@ spec:
 | `backend` | string | 否 | `nvmet`（默认） | 数据面后端 |
 | `advertiseUrl` | string | 否 | 绝对 http(s) URL，可空；不含 userinfo、query 与 fragment，IPv6 主机必须加方括号 | 控制面可达的 Agent 地址（Agent 以宿主网络直接监听 4840）；首次 enroll 时写入登记表，之后改地址在控制面经 `PUT /agents/{id}` 操作 |
 | `storagerIp` | string | 是 | IPv4 或 IPv6 字面量，不得带 zone id、为 IPv4-mapped IPv6，或为回环、未指定、链路本地、组播地址 | 数据面地址；地址族决定该节点受保护数据面端口绑定 `0.0.0.0` 或 `::`。必填（`join` 用 `--storager-ip` 写入），否则声明校验失败；自动登记要求可解析为 IP（`advertiseUrl` 为主机名时必须提供，否则 enroll 400） |
-| `diskDir` | string | 是 | 宿主绝对路径 | 盘镜像目录；join 以 `KURRENT_DISK_DIR` 注入 compose 挂载源 |
+| `diskDir` | string | 是 | 宿主绝对路径 | 盘镜像目录；join 以 `HEXCHORA_DISK_DIR` 注入 compose 挂载源 |
 | `nqnBase` | string | 是 | `nqn.<yyyy-mm>.<reverse-domain>` | Host NQN 与盘 NQN 的命名域 |
 
 ### `spec.controlPlane`
@@ -227,7 +227,7 @@ spec:
 ### 完整示例
 
 ```yaml
-apiVersion: kurrent.io/v1
+apiVersion: hexchora.io/v1
 kind: NodeConfiguration
 spec:
   agent:
@@ -235,7 +235,7 @@ spec:
     advertiseUrl: https://192.168.80.10:4840
     storagerIp: 192.168.80.10
     diskDir: /storager_img
-    nqnBase: nqn.2026-07.com.kurrent
+    nqnBase: nqn.2026-12.com.hexchora
   controlPlane:
     url: https://192.168.80.1
 ```
@@ -247,23 +247,23 @@ IPv6 地址在 URL 中加方括号（例如 `https://[fd00:80::2]`、`https://[f
 ### 控制面
 
 ```bash
-kurrent config print init-defaults > control_plane/kurrent.yaml
-$EDITOR control_plane/kurrent.yaml
-sudo kurrent config validate
-sudo kurrent config show     # 注入默认值后的生效形态
-sudo kurrent init --system   # 安装到 /etc/kurrent、启动并等待健康检查
-sudo kurrent config status   # configHash、派生文件与证书漂移
+hexchora config print init-defaults > control_plane/hexchora.yaml
+$EDITOR control_plane/hexchora.yaml
+sudo hexchora config validate
+sudo hexchora config show     # 注入默认值后的生效形态
+sudo hexchora init --system   # 安装到 /etc/hexchora、启动并等待健康检查
+sudo hexchora config status   # configHash、派生文件与证书漂移
 ```
 
-`init` 是幂等的：修改仓库内声明后重跑即生效，系统部署会同步更新 `/etc/kurrent/kurrent.yaml`。校验失败不写盘；启动失败会回滚上一份声明并恢复运行，退出码非零。
+`init` 是幂等的：修改仓库内声明后重跑即生效，系统部署会同步更新 `/etc/hexchora/hexchora.yaml`。校验失败不写盘；启动失败会回滚上一份声明并恢复运行，退出码非零。
 
 ### 节点
 
 ```bash
-kurrent config print node-defaults > storager/kurrent.yaml
-$EDITOR storager/kurrent.yaml
-sudo kurrent config validate --node
-sudo kurrent join https://<control-plane> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
+hexchora config print node-defaults > storager/hexchora.yaml
+$EDITOR storager/hexchora.yaml
+sudo hexchora config validate --node
+sudo hexchora join https://<control-plane> --token <token> --agent-id <agent_id> --storager-ip <data-plane-ip>
 ```
 
 `join` 在声明缺失时按模板生成，已存在时读入并同步控制面地址；`--storager-ip` 写入 `spec.agent.storagerIp` 并覆盖声明中的值，nvmet 后端首次生成声明或声明未填该字段时必须提供。首次执行写入节点身份 `storager/state/agent.id`（`--agent-id` 必须提供，之后重跑须与状态文件一致）。节点声明错误在写盘前失败，不会等到容器启动才暴露。
@@ -282,23 +282,23 @@ sudo kurrent join https://<control-plane> --token <token> --agent-id <agent_id> 
 | 组件 PKI | `spec.pki` | 启动时校验；缺失或损坏导致健康检查失败 |
 | TLS 片段 | `spec.crypto` | 启动时重渲染；`GET /config` 报告漂移 |
 
-部署注册窗口、TPM 证明强制开关等运行时设置存放于 `state/kurrent.db 的 kv_settings 表`，不进入声明，也不参与 `configHash`。
+部署注册窗口、TPM 证明强制开关等运行时设置存放于 `state/hexchora.db 的 kv_settings 表`，不进入声明，也不参与 `configHash`。
 
 ## 环境变量
 
 | 变量 | 作用 | 范围 |
 | --- | --- | --- |
-| `KURRENT_CONFIG_FILE` | 声明文件的宿主路径；CLI 注入 compose，容器内覆盖进程读取路径 | 控制面与节点；测试注入用 |
-| `KURRENT_CA_MASTER_KEY_FILE` | CA 主密钥的宿主路径；CLI 注入 compose 并只读挂载到容器，必须位于状态根之外 | 控制面部署 |
-| `KURRENT_CP_CA_MASTER_KEY_FILE` | 容器内 CA 主密钥路径（默认 `/run/secrets/ca-master.key`） | 控制面进程 |
-| `KURRENT_CP_INSECURE` | 开发模式放行所有请求 | 仅本地开发，生产禁用 |
-| `KURRENT_CP_OPENAPI` | 开启 OpenAPI 文档端点 | 默认关闭 |
-| `KURRENT_CP_ALARM_WEBHOOK` | 告警外投 URL | 可选 |
-| `KURRENT_CP_CREDENTIAL_ROTATION_HOURS` | 临时覆盖轮换周期（小时） | 运维与测试 |
-| `KURRENT_CP_CREDENTIAL_RECONCILE_INTERVAL` | 临时覆盖对账周期 | 运维与测试 |
-| `KURRENT_CP_CRL_REFRESH_INTERVAL` | 临时覆盖 CRL 重签周期 | 运维与测试 |
-| `KURRENT_CP_AUDIT_MAX_ROWS` | 审计表保留行数上限（默认 500000，≤0 关闭行数裁剪） | 运维 |
-| `KURRENT_CP_AUDIT_RETENTION_DAYS` | 审计表保留天数上限（默认 365，≤0 关闭时间裁剪） | 运维 |
+| `HEXCHORA_CONFIG_FILE` | 声明文件的宿主路径；CLI 注入 compose，容器内覆盖进程读取路径 | 控制面与节点；测试注入用 |
+| `HEXCHORA_CA_MASTER_KEY_FILE` | CA 主密钥的宿主路径；CLI 注入 compose 并只读挂载到容器，必须位于状态根之外 | 控制面部署 |
+| `HEXCHORA_CP_CA_MASTER_KEY_FILE` | 容器内 CA 主密钥路径（默认 `/run/secrets/ca-master.key`） | 控制面进程 |
+| `HEXCHORA_CP_INSECURE` | 开发模式放行所有请求 | 仅本地开发，生产禁用 |
+| `HEXCHORA_CP_OPENAPI` | 开启 OpenAPI 文档端点 | 默认关闭 |
+| `HEXCHORA_CP_ALARM_WEBHOOK` | 告警外投 URL | 可选 |
+| `HEXCHORA_CP_CREDENTIAL_ROTATION_HOURS` | 临时覆盖轮换周期（小时） | 运维与测试 |
+| `HEXCHORA_CP_CREDENTIAL_RECONCILE_INTERVAL` | 临时覆盖对账周期 | 运维与测试 |
+| `HEXCHORA_CP_CRL_REFRESH_INTERVAL` | 临时覆盖 CRL 重签周期 | 运维与测试 |
+| `HEXCHORA_CP_AUDIT_MAX_ROWS` | 审计表保留行数上限（默认 500000，≤0 关闭行数裁剪） | 运维 |
+| `HEXCHORA_CP_AUDIT_RETENTION_DAYS` | 审计表保留天数上限（默认 365，≤0 关闭时间裁剪） | 运维 |
 
 声明是策略的缺省来源；后台任务与审计窗口的环境变量只作临时覆盖。容器内路径与监听地址由 compose 固化，不属于声明。
 

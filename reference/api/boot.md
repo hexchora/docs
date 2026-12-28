@@ -71,7 +71,7 @@ curl -s --cert client.crt --key client.key -H 'If-None-Match: "<etag>"' https://
 
 `host_path` 是相对部署根的宿主路径（`tftp/...`），用于补文件。`menu.status=ok` 要求脚本中至少有一个 `menu` 段和一条非 `--gap` 的 `item`。
 
-`secureboot.status=ok` 要求同时满足：manifest 为 v2 形状且包含 `snponly` 与 `ipxe` 两个必需产物；每个必需产物文件存在且 SHA-256 与大小与 manifest 一致；声明了 `noshell_artifacts` 时其条目同样全部匹配；`signer` 非空；manifest 的 `boot_https_port` 等于部署配置 `KURRENT_BOOT_HTTPS_PORT`；boot CA 证书就位且 manifest 的 `boot_ca_sha256` 与控制面当前 boot CA 一致；控制器来源匹配（`controller_source=dynamic` 时 `controller` 与 `controller_url_host` 均为 `null`；`controller_source=fixed` 时 `controller` 为规范裸 IP（拒绝 loopback/unspecified/link-local/multicast 与 IPv4-mapped IPv6）、`controller_url_host` 为对应 URL 主机形式，且地址属于当前声明的引导地址集合 `ipv6.bootServerIp` 与生效服务器证书 IP SAN）。任一项不一致时固件会拒绝本控制面：端口错误导致连接失败，信任锚错误导致握手被拒。没有 `tftp/secureboot/` 产物时 `present=false`，不影响其余检查。
+`secureboot.status=ok` 要求同时满足：manifest 为 v2 形状且包含 `snponly` 与 `ipxe` 两个必需产物；每个必需产物文件存在且 SHA-256 与大小与 manifest 一致；声明了 `noshell_artifacts` 时其条目同样全部匹配；`signer` 非空；manifest 的 `boot_https_port` 等于部署配置 `HEXCHORA_BOOT_HTTPS_PORT`；boot CA 证书就位且 manifest 的 `boot_ca_sha256` 与控制面当前 boot CA 一致；控制器来源匹配（`controller_source=dynamic` 时 `controller` 与 `controller_url_host` 均为 `null`；`controller_source=fixed` 时 `controller` 为规范裸 IP（拒绝 loopback/unspecified/link-local/multicast 与 IPv4-mapped IPv6）、`controller_url_host` 为对应 URL 主机形式，且地址属于当前声明的引导地址集合 `ipv6.bootServerIp` 与生效服务器证书 IP SAN）。任一项不一致时固件会拒绝本控制面：端口错误导致连接失败，信任锚错误导致握手被拒。没有 `tftp/secureboot/` 产物时 `present=false`，不影响其余检查。
 
 ### curl
 
@@ -85,11 +85,11 @@ curl --cert client.crt --key client.key https://<host>/api/cp/boot-assets
 
 ### 说明
 
-IPv6 首跳引导脚本（**不鉴权**）。DHCPv6 option 59（`option6:bootfile-url`）把 iPXE 用户类指向本端点；控制面按声明 `spec.networking.ipv6.bootServerIp` 与环境变量 `KURRENT_HTTPS_PORT`（默认 443）生成 iPXE 脚本，只设置 `controller_ip`（裸 IPv6）、`https-port` 与 `https-url`，随后依次 `chain` 到 `boot.ipxe.cfg` 与 `menu.ipxe`（`${menu-url}`）。不接收请求参数，脚本不含任何密钥或凭据。
+IPv6 首跳引导脚本（**不鉴权**）。DHCPv6 option 59（`option6:bootfile-url`）把 iPXE 用户类指向本端点；控制面按声明 `spec.networking.ipv6.bootServerIp` 与环境变量 `HEXCHORA_HTTPS_PORT`（默认 443）生成 iPXE 脚本，只设置 `controller_ip`（裸 IPv6）、`https-port` 与 `https-url`，随后依次 `chain` 到 `boot.ipxe.cfg` 与 `menu.ipxe`（`${menu-url}`）。不接收请求参数，脚本不含任何密钥或凭据。
 
 未声明 `spec.networking.ipv6`（含 `bootServerIp`）时返回 `404`（`detail=ipv6 boot is not configured`）。
 
-**限速**：作用域 `boot_ipxe`，按来源 IP 滑窗（默认 240 次/分钟，`KURRENT_CP_RATE_LIMIT_BOOT_IPXE` 可覆盖，`<=0` 关闭）；超限返回 `429` + `Retry-After` 并写 `boot_rate_limited` 告警。
+**限速**：作用域 `boot_ipxe`，按来源 IP 滑窗（默认 240 次/分钟，`HEXCHORA_CP_RATE_LIMIT_BOOT_IPXE` 可覆盖，`<=0` 关闭）；超限返回 `429` + `Retry-After` 并写 `boot_rate_limited` 告警。
 
 ### 返回示例（`text/plain`）
 
@@ -120,13 +120,13 @@ curl -s https://[fd00:80::2]/boot/ipxe
 
 > **说明：** 该端点**只读**（启动变量投影，无写副作用）。部署注册窗口期注册（新 MAC 携 TPM AK 入设备池）已收敛到 `GET /devices/report`（见[设备池](./devices.md)），由 `boot.ipxe.cfg` 在请求 `/boot-vars` 之前先 `chain`。
 
-**限速**：按来源 IP 滑窗限速（默认 240 次/分钟，`KURRENT_CP_RATE_LIMIT_BOOT_VARS` 可覆盖，`<=0` 关闭）。超限返回 `429` + `Retry-After` 并写 `boot_rate_limited` 告警。证明校验是这里最贵的操作，限速只抑制扫描，不作身份边界。
+**限速**：按来源 IP 滑窗限速（默认 240 次/分钟，`HEXCHORA_CP_RATE_LIMIT_BOOT_VARS` 可覆盖，`<=0` 关闭）。超限返回 `429` + `Retry-After` 并写 `boot_rate_limited` 告警。证明校验是这里最贵的操作，限速只抑制扫描，不作身份边界。
 
 控制面按以下顺序识别设备并投影启动变量：
 
-1. `mac` → `state/kurrent.db 的 devices 表`（设备台账）→ `bound_worker_id` → `state/kurrent.db 的 workers 表`
-2. `hostname` → `state/kurrent.db 的 workers 表`（按 hostname 匹配；未传 MAC 或台账未命中时的回退）
-3. `state/kurrent.db 的 agents 表`（默认启动盘的 Agent 数据面地址）
+1. `mac` → `state/hexchora.db 的 devices 表`（设备台账）→ `bound_worker_id` → `state/hexchora.db 的 workers 表`
+2. `hostname` → `state/hexchora.db 的 workers 表`（按 hostname 匹配；未传 MAC 或台账未命中时的回退）
+3. `state/hexchora.db 的 agents 表`（默认启动盘的 Agent 数据面地址）
 
 然后返回该 Worker 的数据面地址、启动盘 NQN、默认菜单项和菜单超时。
 
@@ -140,17 +140,17 @@ curl -s https://[fd00:80::2]/boot/ipxe
 |---|---|
 | `worker_id` | 识别到的 Worker 标识（绑定权威优先；池中未绑定设备与空脚本不返回） |
 | `disk_nqn` | 默认启动盘（同选盘规则）的完整盘 NQN（盘记录 `nqn`，数据面唯一标识，控制面权威值）——固件原样拼进 `sanboot nvme://<storager-uri-host>:<数据面端口>/${disk-nqn}`，不再用 hostname/os/os-tag 重拼；盘记录缺 `nqn` 或 Worker 无系统盘时不返回 |
-| `base_iqn` | `kurrent.db 的 workers 表` 中该 Worker 默认启动盘（`default_disk` 对应的盘，未设时取第一块）的 `iqn` 去掉最后一个 `:` 后的前缀——盘标识权威 = NQN，IQN 由盘 NQN 派生；Worker 无系统盘时**不返回**（iPXE 沿用 `boot.ipxe.cfg` 静态默认值） |
-| `storager_ip` | 默认启动盘（同上选盘规则）的 `agent` -> `kurrent.db 的 agents 表` 中该 Agent 的 `storager_ip`（裸 IPv4/IPv6 数据面地址，供 NVMe-oF 引导使用）；无系统盘时不返回 |
+| `base_iqn` | `hexchora.db 的 workers 表` 中该 Worker 默认启动盘（`default_disk` 对应的盘，未设时取第一块）的 `iqn` 去掉最后一个 `:` 后的前缀——盘标识权威 = NQN，IQN 由盘 NQN 派生；Worker 无系统盘时**不返回**（iPXE 沿用 `boot.ipxe.cfg` 静态默认值） |
+| `storager_ip` | 默认启动盘（同上选盘规则）的 `agent` -> `hexchora.db 的 agents 表` 中该 Agent 的 `storager_ip`（裸 IPv4/IPv6 数据面地址，供 NVMe-oF 引导使用）；无系统盘时不返回 |
 | `data_plane_adrfam` | 数据面地址族：`ipv4` 或 `ipv6`，由 `storager_ip` 家族派生；nvmet 后端要求与 Agent 上报的数据面端口 `adrfam` 一致；地址为字面 IP 时返回 |
 | `storager_uri_host` | URI 主机表示：IPv4 原样，IPv6 为 `[addr]`；供 `nvme://` URI 使用，不写入 NVMe 连接目标的裸地址字段；随 `data_plane_adrfam` 同条件下发 |
-| `nvmeof_secret` | 该 Worker 的 NVMe-oF 认证密钥（DHHC-1，`state/kurrent.db 的 credentials 表` 按 worker_id 索引，见[系统盘](./disks.md)）；**已绑定 Worker、密钥库有条目且 TPM 证明通过时注入**，无密钥 / 未绑定 / 未证明 / 请求被拒时不返回。固件侧消费：menu 拼 `nvme://...?secret=${nvmeof-secret}`（nvmet 后端下无密钥即 `/boot-vars` 整体不下发，menu 因缺变量而拒绝引导） |
-| `nvmeof_tls_psk` | NVMe/TCP TLS 的预共享密钥：**认证密钥的纯函数**（`HMAC-SHA256(raw_key, b"kurrent-nvme-tls-psk-v1")` → 64 hex，见[系统盘](./disks.md)，无独立存储字段——轮换/吊销认证密钥即原子轮换/吊销 PSK）。**须同时满足「已绑定且有密钥」「TPM 证明通过」「后端为 nvmet」「该 Agent 上报的数据面端口就绪」才下发**，任一不满足即整个引导变量不下发（拒绝引导并记审计）——加密是默认行为，无明文回退。固件用它在该端口完成自身握手，并随 NBCT 表交给 initramfs，由其在同一端口以 `--tls` 重连 |
+| `nvmeof_secret` | 该 Worker 的 NVMe-oF 认证密钥（DHHC-1，`state/hexchora.db 的 credentials 表` 按 worker_id 索引，见[系统盘](./disks.md)）；**已绑定 Worker、密钥库有条目且 TPM 证明通过时注入**，无密钥 / 未绑定 / 未证明 / 请求被拒时不返回。固件侧消费：menu 拼 `nvme://...?secret=${nvmeof-secret}`（nvmet 后端下无密钥即 `/boot-vars` 整体不下发，menu 因缺变量而拒绝引导） |
+| `nvmeof_tls_psk` | NVMe/TCP TLS 的预共享密钥：**认证密钥的纯函数**（`HMAC-SHA256(raw_key, b"hexchora-nvme-tls-psk-v1")` → 64 hex，见[系统盘](./disks.md)，无独立存储字段——轮换/吊销认证密钥即原子轮换/吊销 PSK）。**须同时满足「已绑定且有密钥」「TPM 证明通过」「后端为 nvmet」「该 Agent 上报的数据面端口就绪」才下发**，任一不满足即整个引导变量不下发（拒绝引导并记审计）——加密是默认行为，无明文回退。固件用它在该端口完成自身握手，并随 NBCT 表交给 initramfs，由其在同一端口以 `--tls` 重连 |
 | `nvmeof_tls_port` | 数据面端口（固件段与内核段共用；实时取 Agent `/capabilities.port.trsvcid`——能力即真相）；与 `nvmeof_tls_psk` 同条件下发。menu 在 sanboot URI 上拼 `&tls_psk=${nvmeof-tls-psk}&tls_trsvcid=${nvmeof-tls-port}` |
-| `hostnqn` | 该 Worker 的发起端 Host NQN（盘 NQN 前缀 + `:host.<worker_id>`，与盘 NQN 同域、与 nvmet-host 登记的 host 条目一致）；**默认盘带 NQN 时注入**。固件侧消费：nvmetcp 默认 hostnqn 为项目域 `nqn.2026-07.com.kurrent:host.<uuid>`（无 UUID 回退 `nqn.2026-07.com.kurrent:host.default`），与登记的 `<base>:host.<worker_id>` 不匹配时严格模式认证必败，须以本字段覆盖（固件补丁 `0005` 支持 `hostnqn` 设置） |
+| `hostnqn` | 该 Worker 的发起端 Host NQN（盘 NQN 前缀 + `:host.<worker_id>`，与盘 NQN 同域、与 nvmet-host 登记的 host 条目一致）；**默认盘带 NQN 时注入**。固件侧消费：nvmetcp 默认 hostnqn 为项目域 `nqn.2026-12.com.hexchora:host.<uuid>`（无 UUID 回退 `nqn.2026-12.com.hexchora:host.default`），与登记的 `<base>:host.<worker_id>` 不匹配时严格模式认证必败，须以本字段覆盖（固件补丁 `0005` 支持 `hostnqn` 设置） |
 | `os` | 默认启动盘（`default_disk` 对应的盘，未设时取第一块）的 os 名（盘记录权威）——菜单只保留一个通用 OS 项（`boot-os`），本变量仅用于菜单标签展示；数据面路径由 `disk_nqn` 决定。Worker 无系统盘时不返回（reboot 循环等待建盘） |
 | `os_version` | 默认启动盘的版本备注（盘记录 `os_version`，`''` = 无版本）——空值不下发，menu.ipxe 的 `os-label` 拼接自适应（有版本显示 `os version`）。Worker 无系统盘时不返回 |
-| `menu_default` | 推导链：`boot.menu_default`（显式覆盖，优先）> `kurrent.db 的 workers 表` 的 `default_disk`（首块盘自动设为默认；多盘用[设置默认盘](./disks.md)指定，os_tag 引用具体盘）> `reboot`（未配置时循环重启等待）。设了 `boot.menu_default`（`config` / `shell` / `reboot` / `exit`）即覆盖默认盘，自动选中该项；未设时回到 `default_disk` 的 `boot-os`（唯一 OS 项）；都未配置时为 `reboot` |
+| `menu_default` | 推导链：`boot.menu_default`（显式覆盖，优先）> `hexchora.db 的 workers 表` 的 `default_disk`（首块盘自动设为默认；多盘用[设置默认盘](./disks.md)指定，os_tag 引用具体盘）> `reboot`（未配置时循环重启等待）。设了 `boot.menu_default`（`config` / `shell` / `reboot` / `exit`）即覆盖默认盘，自动选中该项；未设时回到 `default_disk` 的 `boot-os`（唯一 OS 项）；都未配置时为 `reboot` |
 | `menu_timeout` | 已配置默认启动时：`boot.menu_timeout` > `spec.boot.menuTimeoutMs`（默认 5000）；处于 `reboot` 循环时：固定用 `spec.boot.autoBootTimeoutMs`（默认 1）。单位均为毫秒；`boot.menu_timeout=0` 是显式合法值，不被全局默认覆盖 |
 
 nvmet 数据面投影失败时整个引导变量不下发，并记录拒绝原因：`no_credential`（缺认证密钥）、`port_not_ready`（端口未就绪或端口信息不完整）、`invalid_storager_ip`（`storager_ip` 不是 IPv4/IPv6 字面量）、`data_plane_family_mismatch`（`storager_ip` 家族与 Agent 上报端口 `adrfam` 不一致）。字面 IP 同样附带 `data_plane_adrfam` / `storager_uri_host`。
@@ -158,8 +158,8 @@ nvmet 数据面投影失败时整个引导变量不下发，并记录拒绝原�
 查找 Worker 的规则（**绑定权威优先**）：
 
 ```text
-mac -> kurrent.db 的 devices 表（设备台账）-> bound_worker_id -> kurrent.db 的 workers 表
-mac 未传或未命中 -> hostname -> kurrent.db 的 workers 表（按 hostname 匹配）
+mac -> hexchora.db 的 devices 表（设备台账）-> bound_worker_id -> hexchora.db 的 workers 表
+mac 未传或未命中 -> hostname -> hexchora.db 的 workers 表（按 hostname 匹配）
 mac 未命中且 hostname 也未命中 -> dnsmasq 投影（仅存量/无台账回退）
 未识别且 mac 已传 ->
   - 设备在池中（pooled）-> reboot 循环（menu-default=reboot + 短超时），等待绑定
@@ -192,7 +192,7 @@ disk=<os_tag> -> menu_default=boot-os, os=<该盘 os>, os-version=<该盘 os_ver
 
 **注册只在部署注册窗口期**：仅当部署注册窗口开启、放行额度未用尽、上报携带有效 TPM AK（`ak_public` / `ak_name` / `ak_type`）、`ek_public_fingerprint` 且自报 `sb=1` 时，未知 MAC 才被收进设备池。窗口关闭后未知 MAC 的上报不入池、不写台账，只留拒绝审计（无窗口外注册通道，代码层不可配永久）。无 TPM、缺少指纹或 Secure Boot 未开启的设备不入池。首次有效上报会固定 `tpm_fingerprint`；后续 AK、EK 公钥指纹或可选 EK 证书指纹变化一律拒绝，不覆盖台账。
 
-1. `GET /devices/report`：未知 MAC + 窗口开启 + 额度未用尽 + 有效 AK + 完整指纹 + `sb=1` → 写入 `state/kurrent.db 的 devices 表`（`state=pooled`，指纹入库，`identity` 记录 AK、EK 指纹与固定 `tpm_fingerprint`，`source=ipxe`）；不满足时只记审计 `device.register rejected`（`no_tpm` / `missing_tpm_fingerprint` / `invalid_tpm_fingerprint` / `sb_disabled` / `window_closed`）
+1. `GET /devices/report`：未知 MAC + 窗口开启 + 额度未用尽 + 有效 AK + 完整指纹 + `sb=1` → 写入 `state/hexchora.db 的 devices 表`（`state=pooled`，指纹入库，`identity` 记录 AK、EK 指纹与固定 `tpm_fingerprint`，`source=ipxe`）；不满足时只记审计 `device.register rejected`（`no_tpm` / `missing_tpm_fingerprint` / `invalid_tpm_fingerprint` / `sb_disabled` / `window_closed`）
 2. `GET /boot-vars`：MAC 在池中未绑定 → 返回 `menu-default=reboot` + 短超时，循环重启等待管理员绑定
 3. 管理员将设备绑定到 Worker（WebUI / API，单绑与批量绑定（见[设备池](./devices.md)））后，下次启动即按 Worker 配置正常引导
 
@@ -254,15 +254,15 @@ curl -s "$BASE_URL/boot-vars?mac=000c29b98b2d&hostname=worker-01"
 ```ipxe
 #!ipxe
 # boot vars for 0a1b2c3d4e5f
-set disk-nqn nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89
-set base-iqn iqn.2026-07.com.kurrent
+set disk-nqn nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89
+set base-iqn iqn.2026-12.com.hexchora
 set storager-ip 192.168.80.3
 set data-plane-adrfam ipv4
 set storager-uri-host 192.168.80.3
 set nvmeof-secret DHHC-1:01:<base64>   # 仅 NVMe-oF 认证启用时返回（见「系统盘与凭据」）
 set nvmeof-tls-psk <64 hex>            # 认证密钥派生，TLS 1.3 预共享密钥
 set nvmeof-tls-port 4421
-set hostnqn nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f
+set hostnqn nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f
 set os ubuntu
 set menu-default boot-os
 set menu-timeout 5000
@@ -295,15 +295,15 @@ curl -s "$BASE_URL/boot-vars?mac=000c29b98b2d&hostname=worker-01&format=json"
 ```json
 {
   "worker_id": "0a1b2c3d4e5f",
-  "disk_nqn": "nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
-  "base_iqn": "iqn.2026-07.com.kurrent",
+  "disk_nqn": "nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89",
+  "base_iqn": "iqn.2026-12.com.hexchora",
   "storager_ip": "192.168.80.3",
   "data_plane_adrfam": "ipv4",
   "storager_uri_host": "192.168.80.3",
   "nvmeof_secret": "DHHC-1:01:<base64>",
   "nvmeof_tls_psk": "<64 hex>",
   "nvmeof_tls_port": "4421",
-  "hostnqn": "nqn.2026-07.com.kurrent:host.0a1b2c3d4e5f",
+  "hostnqn": "nqn.2026-12.com.hexchora:host.0a1b2c3d4e5f",
   "os": "ubuntu",
   "menu_default": "boot-os",
   "menu_timeout": 5000
@@ -372,7 +372,7 @@ chain --autofree ${https-url}boot-vars?mac=${q-mac:uristring}&hostname=${q-hostn
 
 ### Agent 数据面地址
 
-`/boot-vars` 返回的是 Worker 连接存储的 **数据面地址**（供 NVMe-oF 引导使用），不是 Agent HTTP API 地址。建议在 `state/kurrent.db 的 agents 表` 里显式配置：
+`/boot-vars` 返回的是 Worker 连接存储的 **数据面地址**（供 NVMe-oF 引导使用），不是 Agent HTTP API 地址。建议在 `state/hexchora.db 的 agents 表` 里显式配置：
 
 ```yaml
 agents:
@@ -474,7 +474,7 @@ curl -X DELETE "$BASE_URL/settings/enrollment-window" \
 
 #### GET/PUT /settings/enforcement
 
-查询/切换 TPM 证明强制开关（持久化到 `state/kurrent.db 的 kv_settings 表`，重启保留）。
+查询/切换 TPM 证明强制开关（持久化到 `state/hexchora.db 的 kv_settings 表`，重启保留）。
 
 **请求体（PUT）**：
 
@@ -511,7 +511,7 @@ set nonce 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
 **错误**：`400`（非法 MAC）；`404`（设备不存在/未登记 AK）；`429`（同一来源 IP 每分钟超过阈值，带 `Retry-After`）。
 
-**限速**：与 `/devices/report` 一样按来源 IP 滑窗限速（默认 120 次/分钟，`KURRENT_CP_RATE_LIMIT_CHALLENGE` 可覆盖，`<=0` 关闭）；超限写 `boot_rate_limited` 告警。
+**限速**：与 `/devices/report` 一样按来源 IP 滑窗限速（默认 120 次/分钟，`HEXCHORA_CP_RATE_LIMIT_CHALLENGE` 可覆盖，`<=0` 关闭）；超限写 `boot_rate_limited` 告警。
 
 **挑战-证明链路（与 `/boot-vars` 配合，TPM 证明）**：
 
@@ -529,7 +529,7 @@ quote 校验先于 nonce 消费：格式或签名错误不会消耗本次 nonce�
 
 #### GET /boot/phase
 
-**不鉴权**，按来源 IP 限速（默认 240 次/分钟，`KURRENT_CP_RATE_LIMIT_BOOT_PHASE` 可覆盖）。
+**不鉴权**，按来源 IP 限速（默认 240 次/分钟，`HEXCHORA_CP_RATE_LIMIT_BOOT_PHASE` 可覆盖）。
 
 | 窗口状态 | 返回（`text/plain`） |
 |---|---|
@@ -538,7 +538,7 @@ quote 校验先于 nonce 消费：格式或签名错误不会消耗本次 nonce�
 
 #### GET /devices/enroll-report
 
-**不鉴权**，按来源 IP 限速（默认 60 次/分钟，`KURRENT_CP_RATE_LIMIT_ENROLL_REPORT` 可覆盖）。
+**不鉴权**，按来源 IP 限速（默认 60 次/分钟，`HEXCHORA_CP_RATE_LIMIT_ENROLL_REPORT` 可覆盖）。
 
 | 参数 | 必填 | 说明 |
 |---|---|---|
@@ -546,7 +546,7 @@ quote 校验先于 nonce 消费：格式或签名错误不会消耗本次 nonce�
 | `result` | 是 | `sbenroll` 的结果：`ok` / `foreign`（已有其他 PK）/ `failed` |
 
 - 每次上报写审计 `platform.enroll`（`ok` 记 `ok`，其余记 `failed`，`result` 字段保留原因）。
-- `ok` 只在部署注册窗口开启时受理：首次上报登记该 MAC 为已完成平台注册（`state/kurrent.db 的 kv_settings 表`，并在 `GET /settings/enrollment-window` 的 `platform_enrolled` 中返回），返回 `#!ipxe` + `reboot`；窗口关闭时拒绝（审计 `platform.enroll rejected`，reason=`window_closed`），不写台账、不返回重启。
+- `ok` 只在部署注册窗口开启时受理：首次上报登记该 MAC 为已完成平台注册（`state/hexchora.db 的 kv_settings 表`，并在 `GET /settings/enrollment-window` 的 `platform_enrolled` 中返回），返回 `#!ipxe` + `reboot`；窗口关闭时拒绝（审计 `platform.enroll rejected`，reason=`window_closed`），不写台账、不返回重启。
 - 重复 `ok` 或非 `ok`：返回空脚本，继续引导（已锁厂商密钥的设备不会形成重启循环）。
 - 登记不代表授权：入池仍由 TPM AK、EK 指纹、`sb=1` 与部署注册窗口决定。
 

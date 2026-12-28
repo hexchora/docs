@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-labelledby="boot-title boot-desc">
-  <title id="boot-title">Kurrent 引导链</title>
+  <title id="boot-title">Hexchora 引导链</title>
   <desc id="boot-desc">一次启动跨三道边界：明文 DHCP/TFTP 首跳、设备与控制面之间的 HTTPS 身份与准入交互，以及设备与存储节点之间的 NVMe/TCP TLS 1.3 数据面连接。</desc>
   <rect width="1200" height="700" fill="#faf9f6"/>
 

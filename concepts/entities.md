@@ -1,11 +1,11 @@
 # 设备、Worker 与系统盘
 
-一台可以启动的计算机由三样东西组成：物理机器、运行身份、操作系统。Kurrent 把它们记录为三个独立实体：**设备**、**Worker**、**系统盘**，绑定关系再把三者组合起来。三者可以分别替换，互不牵连。
+一台可以启动的计算机由三样东西组成：物理机器、运行身份、操作系统。Hexchora 把它们记录为三个独立实体：**设备**、**Worker**、**系统盘**，绑定关系再把三者组合起来。三者可以分别替换，互不牵连。
 
 | 实体 | 标识 | 权威位置 | 含义 |
 | --- | --- | --- | --- |
-| 设备（Device） | MAC | 设备台账 `state/kurrent.db 的 devices 表` | 物理机器 |
-| Worker | `worker_id`（主机名） | Worker 台账 `state/kurrent.db 的 workers 表` | 运行身份 |
+| 设备（Device） | MAC | 设备台账 `state/hexchora.db 的 devices 表` | 物理机器 |
+| Worker | `worker_id`（主机名） | Worker 台账 `state/hexchora.db 的 workers 表` | 运行身份 |
 | 系统盘（System Disk） | NQN | 存储节点上的盘文件 + Worker 台账 | 要启动的系统 |
 
 ![三实体模型：设备、Worker 与系统盘的标识、权威与绑定关系](/diagrams/zh/entities.svg)
@@ -16,7 +16,7 @@
 
 ```text
 设备   00:0c:29:b9:8b:2d ──绑定──► 0a1b2c3d4e5f
-系统盘 nqn.2026-07.com.kurrent:0a1b2c3d4e5f.ubuntu.0d26b6f33a89 ──归属──► 0a1b2c3d4e5f
+系统盘 nqn.2026-12.com.hexchora:0a1b2c3d4e5f.ubuntu.0d26b6f33a89 ──归属──► 0a1b2c3d4e5f
 ```
 
 这台机器启动时，控制面按当前的绑定关系告诉它：以 `0a1b2c3d4e5f` 的身份，连接这块盘。
