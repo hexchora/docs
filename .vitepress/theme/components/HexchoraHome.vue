@@ -41,6 +41,8 @@ const zh = {
     sub: '不是把状态藏到看不见的地方，而是让每一份状态都有明确的归属，让节点回到“位置”这个唯一角色。',
     quote: ['节点可以被拔走、替换、重新上架，而系统仍然成立。', '因为系统从来不在那台机器里。'],
     small: '身份在设备台账，系统盘在存储侧，声明在版本库，凭据由控制面签发。机器上留下的，只有一次启动所需的临时连接。',
+    nameLabel: '名称',
+    name: 'Hexchora 由 Hex（六）与 Chora（场域、容器）组成；中文名“周流”取自“周流六虚，上下无常”。读音 /ˈheksˌkɔːrə/。',
   },
   s1: {
     side: '单元',
@@ -114,6 +116,8 @@ const en = {
     sub: 'Not hiding state out of sight, but giving every piece of state a clear owner and returning the node to its only role: a location.',
     quote: ['A node can be pulled, replaced and re-racked while the system still stands.', 'Because the system was never inside that machine.'],
     small: 'Identity lives in the device ledger, the system disk on storage, the declaration in the repository, and credentials are issued by the control plane. What remains on the machine is a temporary connection for one boot.',
+    nameLabel: 'Name',
+    name: 'Hexchora joins Greek hex (six) and chora (field, place, container); the Chinese name 周流 comes from “周流六虚，上下无常” in the I Ching · Great Commentary. Pronounced /ˈheksˌkɔːrə/.',
   },
   s1: {
     side: 'Unit',
@@ -239,6 +243,7 @@ const c = computed(() => (props.lang === 'en' ? en : zh))
                 <p>{{ c.s0.quote[0] }}</p>
                 <p>{{ c.s0.quote[1] }}</p>
                 <small>{{ c.s0.small }}</small>
+                <p class="name-note"><b>{{ c.s0.nameLabel }}</b>{{ c.s0.name }}</p>
               </div>
             </div>
           </div>
@@ -640,6 +645,23 @@ const c = computed(() => (props.lang === 'en' ? en : zh))
   line-height: 1.95;
   color: var(--ink-3);
   margin-top: 18px;
+}
+.k-home .empty-text .name-note {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-2);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.95;
+  color: var(--ink-3);
+}
+.k-home .empty-text .name-note b {
+  margin-right: 0.8em;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 .k-home .yao {
   position: relative;
