@@ -177,7 +177,7 @@ hexchora cert components
 hexchora cert revoke-component 3f2a9c1d8b7e
 ```
 
-私钥只在本地生成，CSR 上送，私钥永不上传。`issue` 要求 CN 已在 `<state>/control-plane/state/hexchora.db 的 users 表` 登记。吊销会重签 CRL、reload nginx，并使该证书上的会话失效。组件吊销同时删除该节点的 bootstrap token；恢复时重新签发 token 并重跑 `join`。
+私钥只在本地生成，CSR 上送，私钥永不上传。`issue` 要求 CN 已在 `<state>/control-plane/state/hexchora.db` 的 `users` 表登记。吊销会重签 CRL、reload nginx，并使该证书上的会话失效。组件吊销同时删除该节点的 bootstrap token；恢复时重新签发 token 并重跑 `join`。
 
 ## NVMe-oF 凭据
 

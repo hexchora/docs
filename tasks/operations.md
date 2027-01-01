@@ -252,7 +252,7 @@ PY
 - **Agent 健康**：`hexchora agents list` / WebUI Agents；控制面到 Agent 的连通性。
 - **引导链状态**：WebUI「引导链」/ `GET /boot-assets`；固件能力、脚本链与菜单完整性。
 - **操作审计**：WebUI Operations / `hexchora ops list`；注册、绑定、建盘、凭据等操作轨迹。
-- **请求审计**：`$STATE/control-plane/state/audit.db 的 auth_audit 表`；主体、issuer、serial、路由、决策与告警。
+- **请求审计**：`$STATE/control-plane/state/audit.db` 的 `auth_audit` 表；主体、issuer、serial、路由、决策与告警。
 - **告警外投**：`HEXCHORA_CP_ALARM_WEBHOOK`；`event=alarm` 事件 POST 到外部地址。
 
 审计写入失败时请求返回 503（fail-closed）。告警外投走后台队列，不进入请求路径。`auth_audit` 与 `operations` 按 50 万行 / 365 天滚动保留，超出部分按最旧裁剪；告警同时外投，需要长于窗口的取证时使用外投通道。
@@ -267,6 +267,6 @@ sudo hexchora host check --role all    # 同机部署；分机时分别用 contr
 - 输出为 `ok` / `warn` / `fail` / `skip`；exit 0 通过、1 有 FAIL、2 用法错误。非 root 时防火墙类检查为 `skip`，`--strict` 将 `skip` 也计为失败。
 - nvmet-host 管理面走共享卷 UDS，不产生 TCP 监听。
 - 控制面容器不挂载 `docker.sock`。
-- CA 私钥密文、`hexchora.db 的 users 表`、`hexchora.db 的 sessions 表`、`admin.conf`、`audit.db 的 auth_audit 表` 应为 600；CA 主密钥应为 32 字节、权限 0400/0600，位于状态根之外。`hexchora host check` 会校验主密钥存在性、长度、权限与位置，并拒绝明文 CA 私钥。
+- CA 私钥密文、`state/hexchora.db` 的 `users` 表、`state/hexchora.db` 的 `sessions` 表、`admin.conf`、`state/audit.db` 的 `auth_audit` 表应为 600；CA 主密钥应为 32 字节、权限 0400/0600，位于状态根之外。`hexchora host check` 会校验主密钥存在性、长度、权限与位置，并拒绝明文 CA 私钥。
 - 运行时容器统一使用宿主网络并直接监听宿主端口，`ufw`/`nft`（或 `iptables`/`ip6tables`）入站规则直接生效；按[部署](../setup/deployment.md)页的端口清单放通。
 - PXE 网段按[部署](../setup/deployment.md)页所述的边界隔离，并启用 DHCP snooping、动态 ARP 检测与端口安全。

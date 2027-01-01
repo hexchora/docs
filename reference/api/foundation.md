@@ -61,7 +61,7 @@ title: "基础与状态"
 
 - 部署记录 `<state>/deployment.yaml`（0600）固定项目名、仓库根与状态根，不在容器内；`hexchora deployment show` 只读展示；
 - CA 私钥密文由状态根之外的 32 字节主密钥解密：系统部署为 `/etc/hexchora/ca-master.key`（root 0400），实验部署为 `~/.config/hexchora/ca-master.key`（0600），可用 `HEXCHORA_CA_MASTER_KEY_FILE` 覆盖；主密钥需单独备份，缺失、错误或密文被篡改时启动失败且不回退明文；
-- `hexchora.db 的 workers 表` **不记录 MAC**，MAC 与绑定关系统一由设备台账持有，Worker 侧只是投影；
+- `state/hexchora.db` 的 `workers` 表 **不记录 MAC**，MAC 与绑定关系统一由设备台账持有，Worker 侧只是投影；
 - compose 把整个 `dnsmasq/` 目录挂进控制面容器（控制面还要往该目录写 `dnsmasq.conf`）；
 - 写 `dhcp-hosts.conf` 采用**截断写**（保持 inode），不用临时文件做 atomic replace：该文件以文件级 bind mount 进 dnsmasq 容器，换掉 inode 后容器读到的仍是旧文件；
 - `dnsmasq/dhcp-hosts.conf` 一行一个绑定，格式固定为：

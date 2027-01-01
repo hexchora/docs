@@ -282,7 +282,7 @@ sudo hexchora join https://<control-plane> --token <token> --agent-id <agent_id>
 | 组件 PKI | `spec.pki` | 启动时校验；缺失或损坏导致健康检查失败 |
 | TLS 片段 | `spec.crypto` | 启动时重渲染；`GET /config` 报告漂移 |
 
-部署注册窗口、TPM 证明强制开关等运行时设置存放于 `state/hexchora.db 的 kv_settings 表`，不进入声明，也不参与 `configHash`。
+部署注册窗口、TPM 证明强制开关等运行时设置存放于 `state/hexchora.db` 的 `kv_settings` 表，不进入声明，也不参与 `configHash`。
 
 ## 环境变量
 
