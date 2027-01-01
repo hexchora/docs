@@ -73,4 +73,13 @@ curl -s "$BASE_URL/workers" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+### GET /whoami
+
+返回当前请求经认证器链解析出的身份：`name`、`groups`、`method`。用于确认当前凭据对应的身份名、所属组与命中的认证方式；仅管理面（`human` / `automation`）可用。
+
+```bash
+curl -s "$BASE_URL/whoami" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ---

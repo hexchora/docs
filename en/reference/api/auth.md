@@ -83,4 +83,13 @@ curl -s "$BASE_URL/workers" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
+### GET /whoami
+
+Returns the identity resolved by the authenticator chain for the current request: `name`, `groups`, and `method`. Use it to confirm the credential’s identity name, groups, and matched authentication method; management plane (`human` / `automation`) only.
+
+```bash
+curl -s "$BASE_URL/whoami" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ---

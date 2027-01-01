@@ -71,6 +71,8 @@ title: "API 参考"
 | `POST` | `/devices/{mac}/approve-baseline` | 批准设备最近一次上报的 PCR 基线（管理员，见[设备池](./devices.md)） |
 | `GET` | `/devices` | 设备池列表（state 过滤，见[设备池](./devices.md)） |
 | `GET` | `/devices/{mac}` | 单设备详情（见[设备池](./devices.md)） |
+| `PUT` | `/devices/{mac}/mac` | 变更设备 MAC（台账按新 MAC 重建，TPM 身份、绑定与指纹随迁，见[设备池](./devices.md)） |
+| `PUT` | `/devices/{mac}/boot-firmware` | 切换设备首跳固件（`snponly` / `full`，已绑定设备同步重投影 dnsmasq，见[设备池](./devices.md)） |
 | `POST` | `/devices` | 手动注册设备入池（见[设备池](./devices.md)） |
 | `POST` | `/devices/import` | 批量导入设备清单（见[设备池](./devices.md)） |
 | `POST` | `/devices/{mac}/bind` | 绑定设备到 Worker（`force` 原子换绑，见[设备池](./devices.md)） |
@@ -138,13 +140,16 @@ title: "API 参考"
 | `POST` | `/workers/{worker_id}/luns/disk` | 给指定 Worker 创建系统盘 LUN（见[系统盘与凭据](./disks.md)） |
 | `POST` | `/workers/luns/disk/batch` | 批量给多个 Worker 创建系统盘（逐项点名节点，或 `workers` 交给控制面放置；`dry_run` 出计划，见[系统盘与凭据](./disks.md)） |
 | `DELETE` | `/workers/{worker_id}/luns/disk/{os_tag}` | 删除 Worker 单个系统盘（保留/删除 .img 文件，见[系统盘与凭据](./disks.md)） |
+| `POST` | `/workers/luns/disk/batch-delete` | 批量删除系统盘（`targets` 逐项点名或 `workers` 删除全部盘，`dry_run` 出计划，见[系统盘与凭据](./disks.md)） |
 | `PUT` | `/workers/{worker_id}/default-disk` | 设置 Worker 默认启动配置（默认盘 os_tag / 菜单项 / 超时，见[系统盘与凭据](./disks.md)） |
+| `PUT` | `/workers/default-disk/batch` | 批量设置默认启动盘（`targets` 逐项点名或 `workers` + `os` 匹配，`dry_run` 出计划，见[系统盘与凭据](./disks.md)） |
 | `PUT` | `/workers/{worker_id}/mac` | 修改 Worker 的 MAC 绑定（设备台账权威，dnsmasq 投影缺失补写；审计旧/新 MAC，见[Worker](./workers.md)） |
 | `GET` | `/workers` | 列出 Worker（见[Worker](./workers.md)） |
 | `GET` | `/workers/connection-status` | 批量查询 Worker 在线连接状态与总体统计（ETag / 304，见[Worker](./workers.md)） |
 | `GET` | `/workers/{worker_id}` | 查询单个 Worker（见[Worker](./workers.md)） |
 | `GET` | `/workers/{worker_id}/status` | 查询 Worker 台账与实时状态（见[Worker](./workers.md)） |
 | `GET` | `/workers/{worker_id}/boot-diagnostic` | Worker 引导变量脱敏诊断投影（见[Worker](./workers.md)） |
+| `GET` | `/workers/{worker_id}/disks/status` | 逐盘运行时状态：导出在线、凭据生效、活跃会话与盘占用（见[Worker](./workers.md)） |
 | `DELETE` | `/workers/{worker_id}` | 删除 Worker（见[Worker](./workers.md)） |
 | `POST` | `/workers/delete/batch` | 批量删除 Worker（逐项独立，成功/失败汇总，见[Worker](./workers.md)） |
 | `PUT` | `/workers/{worker_id}/credential` | 设置/轮换 NVMe-oF 认证密钥（DHHC-1 自检；nvmet 建盘已自动签发，见[系统盘](./disks.md)） |

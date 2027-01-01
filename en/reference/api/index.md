@@ -67,6 +67,8 @@ It does not configure storage backends directly or host boot static files: `menu
 | `POST` | `/devices/{mac}/approve-baseline` | Approve the device's most recently reported PCR baseline (admin, see [Devices](./devices.md)) |
 | `GET` | `/devices` | Device pool list (state filter, see [Devices](./devices.md)) |
 | `GET` | `/devices/{mac}` | Single device detail (see [Devices](./devices.md)) |
+| `PUT` | `/devices/{mac}/mac` | Change a device MAC (ledger re-keyed; TPM identity, binding and fingerprint move with it, see [Devices](./devices.md)) |
+| `PUT` | `/devices/{mac}/boot-firmware` | Switch the device first-hop firmware (`snponly` / `full`; re-projects dnsmasq when bound, see [Devices](./devices.md)) |
 | `POST` | `/devices` | Manually register a device into the pool (see [Devices](./devices.md)) |
 | `POST` | `/devices/import` | Bulk import device manifest (see [Devices](./devices.md)) |
 | `POST` | `/devices/{mac}/bind` | Bind a device to a Worker (`force` performs an atomic rebind, see [Devices](./devices.md)) |
@@ -134,13 +136,16 @@ It does not configure storage backends directly or host boot static files: `menu
 | `POST` | `/workers/{worker_id}/luns/disk` | Create a system disk LUN for a given Worker (see [System Disks and Credentials](./disks.md)) |
 | `POST` | `/workers/luns/disk/batch` | Batch create system disks for multiple Workers (per-item node naming, or `workers` placed by the control plane; `dry_run` returns a plan, see [System Disks and Credentials](./disks.md)) |
 | `DELETE` | `/workers/{worker_id}/luns/disk/{os_tag}` | Delete a single system disk of a Worker (with option to keep/delete .img file, see [System Disks and Credentials](./disks.md)) |
+| `POST` | `/workers/luns/disk/batch-delete` | Batch-delete system disks (`targets` naming each disk or `workers` deleting all their disks; `dry_run` returns a plan, see [System Disks and Credentials](./disks.md)) |
 | `PUT` | `/workers/{worker_id}/default-disk` | Set the Worker’s default boot configuration (default disk os_tag / menu item / timeout, see [System Disks and Credentials](./disks.md)) |
+| `PUT` | `/workers/default-disk/batch` | Batch-set default boot disks (`targets` naming each disk or `workers` + `os` matching; `dry_run` returns a plan, see [System Disks and Credentials](./disks.md)) |
 | `PUT` | `/workers/{worker_id}/mac` | Rebind the Worker’s MAC (device ledger is authoritative; missing dnsmasq projection is rewritten; old/new MAC audited, see [Workers](./workers.md)) |
 | `GET` | `/workers` | List Workers (see [Workers](./workers.md)) |
 | `GET` | `/workers/connection-status` | Batch query Worker online connection states and aggregate counts (ETag / 304, see [Workers](./workers.md)) |
 | `GET` | `/workers/{worker_id}` | Query a single Worker (see [Workers](./workers.md)) |
 | `GET` | `/workers/{worker_id}/status` | Query Worker inventory and real-time status (see [Workers](./workers.md)) |
 | `GET` | `/workers/{worker_id}/boot-diagnostic` | Redacted boot-variable diagnostic projection for a Worker (see [Workers](./workers.md)) |
+| `GET` | `/workers/{worker_id}/disks/status` | Per-disk runtime status: export online, credential active, active sessions and disk usage (see [Workers](./workers.md)) |
 | `DELETE` | `/workers/{worker_id}` | Delete a Worker (see [Workers](./workers.md)) |
 | `POST` | `/workers/delete/batch` | Batch delete Workers (each item processed independently, with success/failure summary, see [Workers](./workers.md)) |
 | `PUT` | `/workers/{worker_id}/credential` | Set/rotate the NVMe-oF authentication key (DHHC-1 validation; nvmet disk creation already issues one, see [System disks](./disks.md)) |

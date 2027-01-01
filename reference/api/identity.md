@@ -141,6 +141,18 @@ curl -s -X DELETE "$BASE_URL/pki/tokens/a1b2c3" \
 
 agent 组件引导（`POST /enroll`，Bearer = 绑定该节点身份的 bootstrap token）时，若 `hexchora.db 的 agents 表` 无该 id，**自动创建条目**：role_disk=True、role_cd=False、enabled=True、tags=`("auto", "storage")`。旧 agent 不上报能力时仅 `("auto",)`。**后端类型不进 tags**，它由 `/boot-vars` 实时查 `/capabilities` 判定。
 
+#### 请求体字段
+
+| 字段 | 必填 | 说明 |
+|---|---:|---|
+| `agent_id` | 是 | 节点身份，12 位小写十六进制，须与 bootstrap token 绑定一致 |
+| `component` | 是 | 组件类型：`agent` 或 `nvmet-host` |
+| `csr_client` | 是 | client 证书 CSR（PEM，CN = `<前缀>-<agent_id>`） |
+| `csr_serving` | 是 | serving 证书 CSR（PEM，CN 同上） |
+| `base_url` | 否 | Agent 控制面可达地址；首次引导自动登记时写入台账 |
+| `storager_ip` | 否 | 数据面地址；自动登记时写入台账 |
+| `capabilities` | 否 | Agent 上报能力（`backend` / `cd` 等），用于自动推导角色与标签；旧 Agent 可缺省 |
+
 请求体 `base_url` 字段（agent 侧 `spec.agent.advertiseUrl`，控制面可达地址）写入台账。数据面地址取请求体 `storager_ip`（agent 侧 `spec.agent.storagerIp`），未上报时取 `base_url` 的主机；该数据面地址必须是裸 IP 字面量，不得带 zone id、为 IPv4-mapped IPv6，或为回环、未指定、链路本地、组播地址，否则 400（不自动登记，额度退回）。昵称不随引导写入，注册后由管理员在 WebUI 或通过「更新 Agent」设置。
 
 响应同时下发两张证书（client / serving，nodes CA 签发，subject 只含 CN）与**两个信任锚**：`ca_nodes_crt`（校验同伴组件）与 `ca_control_crt`（校验控制面客户端）。
