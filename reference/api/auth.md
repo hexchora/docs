@@ -14,9 +14,9 @@ title: "认证与授权"
 
 | 凭据 | 载体 | 说明 |
 |---|---|---|
-| mTLS 客户端证书 | 443 双向 TLS | `hexchora init` 签发并安装的 admin 证书（CN=admin、无 O）；CLI 按 `--credentials` ＞ `HEXCHORA_CREDENTIALS` ＞ 部署记录指向的 `<state>/control-plane/state/admin.conf` ＞ 旧布局发现 ＞ `~/.hexchora/admin.conf` 的顺序取用（`hexchora init` 通过一次性交换安装该快照，并在安装后用 mTLS 自检）。nginx 校验证书链（users CA + nodes CA 信任包）后，仅在 `SUCCESS` 时注入 DN / issuer / serial / fingerprint / class，控制面按 CN 查 `state/hexchora.db 的 users 表` 得组；其余反代 location 的身份头默认清空 |
+| mTLS 客户端证书 | 443 双向 TLS | `hexchora init` 签发并安装的 admin 证书（CN=admin、无 O）；CLI 按 `--credentials` ＞ `HEXCHORA_CREDENTIALS` ＞ 部署记录指向的 `<state>/control-plane/state/admin.conf` ＞ 旧布局发现 ＞ `~/.hexchora/admin.conf` 的顺序取用（`hexchora init` 通过一次性交换安装该快照，并在安装后用 mTLS 自检）。nginx 校验证书链（users CA + nodes CA 信任包）后，仅在 `SUCCESS` 时注入 DN / issuer / serial / fingerprint / class，控制面按 CN 查 `state/hexchora.db` 的 `users` 表得组；其余反代 location 的身份头默认清空 |
 | 管理 token | `Authorization: Bearer <token>` | `hexchora token create --usage admin` 签发（台账只存 sha256 摘要）；scope 为 `admin` / `readonly` / `enroll`，TTL 默认 24 小时、上限 30 天；供脚本调用与 WebUI 登录 |
-| 会话 Cookie | `__Host-hexchora_session` | 以证书或管理 token 经 `POST /session` 换取；Cookie 只携带 `{jti, exp, epoch}`，身份与组以服务端 `state/hexchora.db 的 sessions 表` 为准（12 小时 TTL，剩余不足一半才滑动续期）；删登记即下一请求失效 |
+| 会话 Cookie | `__Host-hexchora_session` | 以证书或管理 token 经 `POST /session` 换取；Cookie 只携带 `{jti, exp, epoch}`，身份与组以服务端 `state/hexchora.db` 的 `sessions` 表为准（12 小时 TTL，剩余不足一半才滑动续期）；删登记即下一请求失效 |
 
 **主体类（class）**：
 
@@ -36,7 +36,7 @@ nginx 按证书 issuer 判定 human / component 并透传 `X-Client-Class`。控
 
 端点主体类：引导链端点（`/boot-vars`、`/devices/report`、`/devices/challenge`）为 `anonymous`；`POST /enroll` 接受 `anonymous`（Bearer 引导 token）与 `automation`；`POST /enroll/renew` 仅接受 `component`。
 
-**审计**：每请求写一条 `state/audit.db 的 auth_audit 表`（独立审计库、专用写线程按批提交）（`event` / `principal_class` / `principal` / `issuer` / `serial` / `fingerprint_sha256` / `route` / `decision` / `reason` / `request_id` / `client_ip`），响应头返回 `X-Request-Id`；不记录 secret、token 明文、私钥与 PSK。审计写入失败时请求返回 `503`（fail-closed）。审计表按 50 万行 / 365 天滚动保留（先到先裁，可用 `HEXCHORA_CP_AUDIT_MAX_ROWS` / `HEXCHORA_CP_AUDIT_RETENTION_DAYS` 调整），裁剪不影响写入的 fail-closed 语义。
+**审计**：每请求写一条 `state/audit.db` 的 `auth_audit` 表（独立审计库、专用写线程按批提交）（`event` / `principal_class` / `principal` / `issuer` / `serial` / `fingerprint_sha256` / `route` / `decision` / `reason` / `request_id` / `client_ip`），响应头返回 `X-Request-Id`；不记录 secret、token 明文、私钥与 PSK。审计写入失败时请求返回 `503`（fail-closed）。审计表按 50 万行 / 365 天滚动保留（先到先裁，可用 `HEXCHORA_CP_AUDIT_MAX_ROWS` / `HEXCHORA_CP_AUDIT_RETENTION_DAYS` 调整），裁剪不影响写入的 fail-closed 语义。
 
 告警以 `event=alarm` 事件写入同一文件，覆盖：
 

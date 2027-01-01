@@ -1,8 +1,6 @@
-/* Hexchora 站纸面主题：黑白墨色，正文默认主题只换色板与标题字体。 */
+/* Hexchora 站纸面主题：黑白墨色，正文默认主题只换色板与标题层级。 */
 
 :root {
-  --k-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif;
-
   /* 纸面与墨色 */
   --vp-c-bg: #f4f1ea;
   --vp-c-bg-alt: #ece8df;
@@ -66,18 +64,17 @@
   --k-scrollbar-thumb-hover: rgba(255, 255, 255, 0.52);
 }
 
-/* 文档标题沿用首页的宋体骨架；正文标题与章节标题拉开字号层级 */
+/* 文档标题与正文统一无衬线，通过字号与字重拉开层级 */
 .vp-doc h1,
 .vp-doc h2,
 .vp-doc h3,
 .vp-doc h4 {
-  font-family: var(--k-serif);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .vp-doc h1 {
-  font-size: clamp(2rem, 3.2vw, 2.5rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
   line-height: 1.18;
   letter-spacing: -0.02em;
 }
@@ -93,7 +90,6 @@
 }
 
 .VPNavBarTitle .title {
-  font-family: var(--k-serif);
   letter-spacing: 0.04em;
 }
 
@@ -102,6 +98,86 @@
   .VPNavBarSearch #local-search {
     width: 100%;
     max-width: 480px;
+  }
+}
+
+/* 把“本页目录”收进完整边框，避免单根细线贴近正文条目 */
+@media (min-width: 1280px) {
+  body .VPDoc.has-aside .VPDocAsideOutline .content {
+    padding: 16px 16px 16px 20px;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 8px;
+    background: var(--vp-c-bg-elv);
+  }
+
+  body .VPDoc.has-aside .VPDocAsideOutline .outline-marker {
+    display: none;
+  }
+
+  body .VPDoc.has-aside .VPDocAsideOutline .outline-link {
+    padding-block: 4px;
+    line-height: 1.45;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+
+  body .VPDoc.has-aside .VPDocAsideOutline .VPDocOutlineItem > li {
+    position: relative;
+  }
+
+  body .VPDoc.has-aside .VPDocAsideOutline .VPDocOutlineItem > li:has(> .outline-link.active)::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -12px;
+    width: 2px;
+    height: 18px;
+    transform: translateY(-50%);
+    border-radius: 2px;
+    background: var(--vp-c-brand-1);
+  }
+}
+
+/* 宽屏下将“本页目录”贴近右侧边缘，避免挤占正文列 */
+@media (min-width: 1280px) {
+  body .VPDoc.has-aside {
+    padding-right: 8px;
+  }
+
+  body .VPDoc.has-aside .container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 232px;
+    column-gap: 32px;
+    align-items: start;
+    justify-content: normal;
+  }
+
+  body .VPDoc.has-aside .content {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 128px;
+  }
+
+  body .VPDoc.has-aside .content-container {
+    max-width: 688px;
+  }
+
+  body .VPDoc.has-aside .aside {
+    order: 2;
+    display: block;
+    width: 232px;
+    max-width: 232px;
+    padding-left: 0;
+    margin: 0;
+  }
+
+  body .VPDoc.has-aside .aside-container,
+  body .VPDoc.has-aside .aside-curtain {
+    width: 232px;
   }
 }
 
@@ -147,6 +223,12 @@
 /* 图在正文列内按比例缩放，点击后可查看原尺寸 */
 .vp-doc img {
   cursor: zoom-in;
+}
+
+/* 暗色主题下反转纸面图示，保持深底浅墨并与强调色协调 */
+.dark .vp-doc img[src*='/diagrams/'],
+.dark .diagram-zoom img[src*='/diagrams/'] {
+  filter: invert(0.9) hue-rotate(180deg);
 }
 
 .diagram-zoom {
