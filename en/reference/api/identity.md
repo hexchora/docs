@@ -122,7 +122,21 @@ Returns `{"revoked": "a1b2c3"}` on success; `404` when the token does not exist.
 
 ### enroll auto-registration (POST /enroll, nginx entry /api/cp/enroll)
 
-First-report auto-registration: when an `agent` component enrolls (`POST /enroll`, Bearer = bootstrap token bound to that node identity) and the id is absent from the `agents` table in `state/hexchora.db`, the control plane **auto-creates the entry** (role_disk=True, role_cd=False, enabled=True, tags=`("auto", "storage")`; `("auto",)` only for legacy agents that report no capabilities — the **backend type is not written into tags**, it is resolved by `/boot-vars` querying `/capabilities` in real time) and persists the request’s `base_url` field (agent side `spec.agent.advertiseUrl`, control-plane-reachable address) into the registry. The data-plane address comes from the request’s `storager_ip` (agent side `spec.agent.storagerIp`), falling back to the `base_url` host; that data-plane address must be a bare IP literal without a zone id, IPv4-mapped IPv6, loopback, unspecified, link-local or multicast addresses, otherwise the request is rejected with 400 (no auto-registration, allowance released). The nickname is not written during bootstrap and is set by an administrator in the WebUI or via `PUT /agents/{agent_id}` after registration. The response carries two certificates (client / serving, issued by the nodes CA, subject = CN only) and **two trust anchors**: `ca_nodes_crt` (validate peer components) and `ca_control_crt` (validate control-plane clients). Rules:
+First-report auto-registration: when an `agent` component enrolls (`POST /enroll`, Bearer = bootstrap token bound to that node identity) and the id is absent from the `agents` table in `state/hexchora.db`, the control plane **auto-creates the entry** (role_disk=True, role_cd=False, enabled=True, tags=`("auto", "storage")`; `("auto",)` only for legacy agents that report no capabilities — the **backend type is not written into tags**, it is resolved by `/boot-vars` querying `/capabilities` in real time) and persists the request’s `base_url` field (agent side `spec.agent.advertiseUrl`, control-plane-reachable address) into the registry. The data-plane address comes from the request’s `storager_ip` (agent side `spec.agent.storagerIp`), falling back to the `base_url` host; that data-plane address must be a bare IP literal without a zone id, IPv4-mapped IPv6, loopback, unspecified, link-local or multicast addresses, otherwise the request is rejected with 400 (no auto-registration, allowance released). The nickname is not written during bootstrap and is set by an administrator in the WebUI or via `PUT /agents/{agent_id}` after registration.
+
+**Request body fields**:
+
+| Field | Required | Description |
+|---|---:|---|
+| `agent_id` | Yes | Node identity, 12 lowercase hex characters; must match the bootstrap token binding |
+| `component` | Yes | Component type: `agent` or `nvmet-host` |
+| `csr_client` | Yes | Client certificate CSR (PEM, CN = `<prefix>-<agent_id>`) |
+| `csr_serving` | Yes | Serving certificate CSR (PEM, same CN) |
+| `base_url` | No | Agent control-plane-reachable address; written to the registry on first-bootstrap auto-registration |
+| `storager_ip` | No | Data-plane address; written to the registry on auto-registration |
+| `capabilities` | No | Agent-reported capabilities (`backend` / `cd`, etc.) used to derive roles and tags; legacy agents may omit it |
+
+The response carries two certificates (client / serving, issued by the nodes CA, subject = CN only) and **two trust anchors**: `ca_nodes_crt` (validate peer components) and `ca_control_crt` (validate control-plane clients). Rules:
 
 - Token validation: format / registry entry / component match / binding match (`agent_id` equals the ledger entry) / not expired; on success an allowance is **reserved atomically** and released if certificate issuance fails; single-use by default (`max_uses` can raise it)
 - `/enroll/renew` uses the component’s existing client cert (nginx forces mTLS on that path; the issuer must be the nodes CA → class=component; human certs get `403`), and re-signs only when CN == `<prefix>-<agent_id>`

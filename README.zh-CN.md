@@ -49,6 +49,7 @@ npm run docs:build
 
 - 中英文页面成对维护，页面集合保持一致
 - API 文档以 `reference/api/` 与 `en/reference/api/` 为准
+- API 参考的覆盖情况在 CI 中对照 `hexchora/hexchora` 的 `control_plane/openapi.json` 校验；本地运行 `npm run docs:check-api -- --schema <path-to-openapi.json>`
 - 项目相关仓库：[hexchora](https://github.com/hexchora/hexchora)、[hexchora-firmware](https://github.com/hexchora/hexchora-firmware)
 - 参与贡献：[中文](./about/contributing.md) / [English](./en/about/contributing.md)
 - 许可证：[Apache License 2.0](./LICENSE)

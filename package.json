@@ -8,7 +8,8 @@
   "scripts": {
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
-    "docs:preview": "vitepress preview"
+    "docs:preview": "vitepress preview",
+    "docs:check-api": "node scripts/check-api-docs.mjs"
   },
   "overrides": {
     "vite": "6.4.6",

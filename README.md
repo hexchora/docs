@@ -49,6 +49,7 @@ npm run docs:build
 
 - Chinese and English pages are maintained as pairs with identical page sets
 - API documentation is authoritative in `reference/api/` and `en/reference/api/`
+- API reference coverage is validated in CI against `hexchora/hexchora` `control_plane/openapi.json`; run locally with `npm run docs:check-api -- --schema <path-to-openapi.json>`
 - Related repositories: [hexchora](https://github.com/hexchora/hexchora), [hexchora-firmware](https://github.com/hexchora/hexchora-firmware)
 - Contributing: [简体中文](./about/contributing.md) / [English](./en/about/contributing.md)
 - License: [Apache License 2.0](./LICENSE)
